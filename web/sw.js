@@ -1,5 +1,5 @@
 // Offline cache. Bump VERSION when any file below changes.
-const VERSION = "arsc-v2";
+const VERSION = "arsc-v3";
 const FILES = ["./", "index.html", "styles.css", "engine.js", "app.js", "config.js",
   "manifest.webmanifest", "icon-192.png", "icon-512.png", "fredoka.woff2", "logo.png"];
 self.addEventListener("install", (e) => {
