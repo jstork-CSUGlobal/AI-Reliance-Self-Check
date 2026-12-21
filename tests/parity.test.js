@@ -39,6 +39,27 @@ cases.forEach((c, i) => {
   assert.strictEqual(js.uniform.cost, want.plan.uniform_cost, `${tag} UCS cost`);
   assert.strictEqual(js.uniform.expanded, want.plan.uniform_expanded, `${tag} UCS expanded`);
 });
+
+// Reaching the target does not skip required support setup.
+const atTargetWithFlag = {
+  current: { homework: 0, decisions: 0, late_night: 0 },
+  target: { homework: 0, decisions: 0, late_night: 0 },
+  difficulty: { homework: 1, decisions: 2, late_night: 3 },
+  unchecked: 6, talks: 3, agrees: true,
+};
+const supportOnly = E.run(atTargetWithFlag);
+assert.deepStrictEqual(supportOnly.flags.map((f) => f.pattern), ["sycophancy_acceptance"]);
+assert.deepStrictEqual(supportOnly.needed, ["pushback_prompt"]);
+assert.deepStrictEqual(supportOnly.plan.weeks.map((w) => w.kind), ["setup"]);
+assert.strictEqual(supportOnly.plan.weeks[0].action,
+  `set up: ${E.SUPPORT_STEPS.pushback_prompt}`);
+assert.deepStrictEqual(supportOnly.plan.weeks[0].hours, [0, 0, 0]);
+
+// With no cuts and no required support, no plan is needed.
+const noPlan = E.run({ ...atTargetWithFlag, unchecked: 5, agrees: false });
+assert.deepStrictEqual(noPlan.flags, []);
+assert.strictEqual(noPlan.plan, null);
+
 const d = E.run(E.DEFAULTS);
-console.log(`ok: ${cases.length} cases match. Defaults: ${d.plan.weeks.length} weeks, ` +
+console.log(`ok: ${cases.length} parity cases and support-only edge case. Defaults: ${d.plan.weeks.length} weeks, ` +
   `cost ${d.plan.cost}, A* ${d.plan.expanded} vs UCS ${d.uniform.expanded} expanded.`);
