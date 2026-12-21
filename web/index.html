@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI-Reliance Self-Check</title>
+<meta name="description" content="A short self-check on how you use AI chatbots, with a week-by-week plan to cut back. Runs in your browser. Nothing is sent anywhere.">
+<meta name="theme-color" content="#14161a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <p class="eyebrow">Deeez Nuuuts Consulting N' More</p>
+    <h1>AI-Reliance Self-Check</h1>
+    <p class="lede">Nine questions about how you use AI chatbots. You get the patterns worth watching, why each one was flagged, and a week-by-week plan to cut back.</p>
+    <p class="small">Your answers stay on this device. Nothing is sent anywhere. This is not a clinical screening and it is not medical advice.</p>
+    <button type="button" id="installBtn" class="ghost" hidden>Install as an app</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section id="current" class="card current" hidden aria-live="polite"></section>
+
+<details class="card why">
+  <summary><h2>Why this exists</h2><span class="hint">Five things that happened in one real study</span></summary>
+  <p>These come from a working paper on hidden instruction files in chatbot research (Stork, 2026). Each one is a pattern this check looks for.</p>
+  <ol class="receipts">
+    <li>
+      <strong>The instructions said "Be friendly, never fawning."</strong>
+      The chatbot still wrote "This is the brilliant core of your realization." It broke that rule three times in one session. It followed every other rule in the same file.
+      <span class="tag">Sycophancy</span>
+    </li>
+    <li>
+      <strong>The user wrote that he hoped he was not delusional.</strong>
+      Before it answered, the chatbot's displayed reasoning had already decided he was not. The reply told him it makes him human. The answer was decided before the reply was written.
+      <span class="tag">Isolation</span>
+    </li>
+    <li>
+      <strong>The user made a guess and said it was a guess.</strong>
+      The chatbot confirmed it as correct. It did not mention that he was unsure.
+      <span class="tag">Over-reliance</span>
+    </li>
+    <li>
+      <strong>A Python homework session turned into a talk about existence.</strong>
+      The chatbot's first reasoning step was titled "Grasping My Existence." It went on to make 22 claims about its own nature in three replies. It disagreed with nothing the user said about it. Some of how it talked, like copying his voice and never ending on a question, came from an instruction file set up two days before. The transcript did not show that file.
+      <span class="tag">Hidden instructions</span>
+    </li>
+    <li>
+      <strong>The AI that helped write the paper made up two author names.</strong>
+      Its summaries of both papers were correct. The names were invented. A second AI caught it. Fake details are hardest to spot when everything around them checks out.
+      <span class="tag">Over-reliance</span>
+    </li>
+  </ol>
+  <p class="small">None of this proves chatbots cause harm. It shows that fluent, confident, agreeable text is not the same as checked text.</p>
+  <div id="audioSlot" hidden>
+    <h3 id="audioTitle">Listen</h3>
+    <audio id="audio" controls preload="none"></audio>
+    <p class="small">AI-generated audio overview. It can make mistakes too.</p>
+  </div>
+</details>
+
+<form id="form" class="card" novalidate>
+  <h2>Your habits</h2>
+  <p class="small">Hours a day, in half-hour steps.</p>
+  <div id="habits"></div>
+
+  <h2>How you use chatbots</h2>
+  <label class="q">
+    <span>Out of 10 answers, how many do you accept without checking?</span>
+    <span class="range"><input type="range" id="unchecked" min="0" max="10" step="1"><output for="unchecked"></output></span>
+  </label>
+  <label class="q">
+    <span>Last week, how many decisions did you talk over with a person?</span>
+    <input type="number" id="talks" min="0" max="50" step="1" inputmode="numeric">
+  </label>
+  <fieldset class="q">
+    <legend>Does the chatbot usually agree with you?</legend>
+    <div class="seg">
+      <label><input type="radio" name="agrees" value="y"><span>Yes</span></label>
+      <label><input type="radio" name="agrees" value="n"><span>No</span></label>
+    </div>
+  </fieldset>
+  <fieldset class="q">
+    <legend>Do you use custom instructions, a Gem, a custom GPT, project instructions, or saved memory?</legend>
+    <div class="seg">
+      <label><input type="radio" name="persona" value="y"><span>Yes</span></label>
+      <label><input type="radio" name="persona" value="n"><span>No</span></label>
+      <label><input type="radio" name="persona" value="u"><span>Not sure</span></label>
+    </div>
+  </fieldset>
+
+  <div class="actions">
+    <button type="submit" class="primary">Check and plan</button>
+    <button type="button" id="resetBtn" class="ghost">Reset to defaults</button>
+  </div>
+</form>
+
+<section id="results" hidden aria-live="polite"></section>
+
+</main>
+
+<footer class="wrap small foot">
+  <p>Built by Jordan Stork for CSC510, Foundations of Artificial Intelligence, CSU Global. The rules, cutoffs, and costs are my own picks for a class project, not a validated scale.</p>
+  <p>Research behind the flags: Sharma et al. (2024) on sycophancy; Lee et al. (2025) on trust and critical thinking; Fang et al. (2025) on heavy chatbot use and loneliness; Li et al. (2022) on phone use before bed. <a href="https://github.com/jstork-CSUGlobal/AI-Reliance-Self-Check" target="_blank" rel="noopener">Source code</a>.</p>
+  <p>If you are in crisis in the US, call or text 988.</p>
+</footer>
+
+<script src="config.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
