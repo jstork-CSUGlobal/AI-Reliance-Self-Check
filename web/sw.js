@@ -1,7 +1,7 @@
 // Offline cache. Bump VERSION when any file below changes.
-const VERSION = "arsc-v1";
+const VERSION = "arsc-v2";
 const FILES = ["./", "index.html", "styles.css", "engine.js", "app.js", "config.js",
-  "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
+  "manifest.webmanifest", "icon-192.png", "icon-512.png", "fredoka.woff2", "logo.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
