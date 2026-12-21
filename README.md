@@ -6,7 +6,44 @@ The blog post version of the self-check is on [deeeznuuuts.com](https://deeeznuu
 
 This is not a clinical screening tool and it is not medical advice. The questions, cutoffs, and costs are my own picks for the class project, not a validated scale.
 
-## How to run
+## Web app
+
+The same program runs in a web browser. Try it at **https://jstork-csuglobal.github.io/AI-Reliance-Self-Check/** (live once GitHub Pages is turned on; see below).
+
+- Answers stay on the device. There is no server and no tracking.
+- It saves your last answers and your plan start date, then shows "Week N of M" each time you open it.
+- It works offline after the first visit.
+- It adds two things the Python version does not have. A "Why this exists" section lists five cases from my working paper, *Report the Instruction Set* (Stork, 2026). A question about custom instructions and saved memory adds advice and leaves the flags and plan unchanged.
+
+The web files are in `web/`. `web/engine.js` is a line-for-line port of the Python. `tests/parity.test.js` runs both on 41 cases and checks that they give the same flags, plan, cost, and number of states expanded.
+
+```
+node tests/parity.test.js
+cd web && python3 -m http.server 8000    # then open http://localhost:8000
+```
+
+### Turn on GitHub Pages
+
+In the repository on GitHub, go to Settings, then Pages, and set Source to "GitHub Actions". The workflow in `.github/workflows/pages.yml` runs the parity test and then publishes `web/` on every push to `main`.
+
+### Install on Android
+
+Open the site in Chrome on the phone. Tap the menu, then "Add to Home screen" or "Install app". It opens full screen like a normal app and works offline.
+
+A Play Store listing needs a Trusted Web Activity built with Bubblewrap. That also needs a `/.well-known/assetlinks.json` file at the root of a domain, which a GitHub project page cannot serve. A custom domain or subdomain (for example `check.deeeznuuuts.com`) would fix that.
+
+### Put it on WordPress
+
+The site runs on a WordPress.com Simple plan. That plan does not allow plugins and usually removes script tags from posts.
+
+- **On the current plan:** link to the Pages URL with a Button block.
+- **With hosting features turned on** (WordPress.com, Settings, Hosting features): upload `wordpress/ai-reliance-self-check/` as a plugin, then add the shortcode `[ai_reliance_check]` to any page. The frame grows to fit the app. Options: `src="..."` for another host, `audio="https://.../file.mp3"` for an audio player.
+
+### Audio overview
+
+To show an audio player in "Why this exists", download the audio file from NotebookLM and upload it to the WordPress media library. Then put its https link in `web/config.js` as `audioSrc`. You can also pass it with the shortcode's `audio` option.
+
+## How to run the Python version
 
 You need Python 3. The program uses only the standard library, so there is nothing to install.
 
@@ -70,3 +107,5 @@ Lee, H.-P., Sarkar, A., Tankelevitch, L., Drosos, I., Rintel, S., Banks, R., & W
 Li, L., Wang, L., & Wang, X. (2022). Effect of smartphone use before bedtime on smartphone addiction behaviors among Chinese college students. *Frontiers in Psychology, 13*, Article 1023245. https://doi.org/10.3389/fpsyg.2022.1023245
 
 Sharma, M., Tong, M., Korbak, T., Duvenaud, D., Askell, A., Bowman, S. R., Cheng, N., Durmus, E., Hatfield-Dodds, Z., Johnston, S. R., Kravec, S., Maxwell, T., McCandlish, S., Ndousse, K., Rausch, O., Schiefer, N., Yan, D., Zhang, M., & Perez, E. (2024). Towards understanding sycophancy in language models. In *The Twelfth International Conference on Learning Representations*. https://arxiv.org/abs/2310.13548
+
+Stork, J. (2026). *Report the instruction set: Operator documents as an unreported variable in model self-report research* [Working paper].
