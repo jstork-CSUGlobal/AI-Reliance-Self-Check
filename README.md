@@ -11,8 +11,9 @@ This is not a clinical screening tool and it is not medical advice. The question
 The same program runs in a web browser. Try it at **https://jstork-csuglobal.github.io/AI-Reliance-Self-Check/** (live once GitHub Pages is turned on; see below).
 
 - Answers stay on the device. There is no server and no tracking.
-- It saves your last answers and your plan start date, then shows "Week N of M" each time you open it.
-- It works offline after the first visit.
+- It saves your last answers, plan start date, and completed weeks, then shows "Week N of M" with a progress bar each time you open it.
+- Export weekly calendar reminders (`.ics`), share via your phone's Share menu, or back up/restore/clear local data (`.json`).
+- It works offline after the first visit (with a [privacy policy](web/privacy.html) included for Play Store readiness).
 - It adds two things the Python version does not have. A "Why this exists" section lists five cases from my working paper, *Report the Instruction Set* (Stork, 2026). A question about custom instructions and saved memory adds advice and leaves the flags and plan unchanged.
 
 The web files are in `web/`. `web/engine.js` is a line-for-line port of the Python. `tests/parity.test.js` runs both on 41 cases and checks that they give the same flags, plan, cost, and number of states expanded.
@@ -26,11 +27,11 @@ cd web && python3 -m http.server 8000    # then open http://localhost:8000
 
 In the repository on GitHub, go to Settings, then Pages, and set Source to "GitHub Actions". The workflow in `.github/workflows/pages.yml` runs the parity test and then publishes `web/` on every push to `main`.
 
-### Install on Android
+### Install on Android and Google Play
 
 Open the site in Chrome on the phone. Tap the menu, then "Add to Home screen" or "Install app". It opens full screen like a normal app and works offline.
 
-A Play Store listing needs a Trusted Web Activity built with Bubblewrap. That also needs a `/.well-known/assetlinks.json` file at the root of a domain, which a GitHub project page cannot serve. A custom domain or subdomain (for example `check.deeeznuuuts.com`) would fix that.
+A Play Store listing needs a Trusted Web Activity built with Bubblewrap and a `/.well-known/assetlinks.json` file at the root of a custom domain (for example `check.deeeznuuuts.com`). See [`play-store/GOOGLE_PLAY_CHECKLIST.md`](play-store/GOOGLE_PLAY_CHECKLIST.md) for the step-by-step checklist, templates, and store assets.
 
 ### Put it on WordPress
 
