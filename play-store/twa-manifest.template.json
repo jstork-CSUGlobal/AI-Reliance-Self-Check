@@ -1,0 +1,60 @@
+{
+  "packageId": "com.deeeznuuuts.aireliancecheck",
+  "host": "check.deeeznuuuts.com",
+  "name": "AI-Reliance Self-Check",
+  "launcherName": "AI Check",
+  "display": "standalone",
+  "themeColor": "#1A0B2E",
+  "themeColorDark": "#1A0B2E",
+  "navigationColor": "#1A0B2E",
+  "navigationColorDark": "#1A0B2E",
+  "navigationDividerColor": "#3B2460",
+  "navigationDividerColorDark": "#3B2460",
+  "backgroundColor": "#1A0B2E",
+  "enableNotifications": false,
+  "startUrl": "/",
+  "iconUrl": "https://check.deeeznuuuts.com/icon-512.png",
+  "maskableIconUrl": "https://check.deeeznuuuts.com/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "arsc"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [
+    {
+      "name": "Take the self-check",
+      "shortName": "Self-check",
+      "url": "/#form",
+      "chosenIconUrl": "https://check.deeeznuuuts.com/icon-192.png"
+    },
+    {
+      "name": "Current week",
+      "shortName": "This week",
+      "url": "/#current",
+      "chosenIconUrl": "https://check.deeeznuuuts.com/icon-192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://check.deeeznuuuts.com/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://check.deeeznuuuts.com/",
+  "minSdkVersion": 21,
+  "orientation": "portrait",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "displayOverride": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "appVersion": "1"
+}
