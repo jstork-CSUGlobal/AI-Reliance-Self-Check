@@ -1,0 +1,43 @@
+name: Roadmap task
+description: Add a scoped feature or task to an iteration/milestone and link it under a roadmap epic.
+title: ""
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What should this do?
+      description: Keep it short and clear. Does it stay 100% on-device with no external API keys?
+    validations:
+      required: true
+  - type: dropdown
+    id: iteration
+    attributes:
+      label: Iteration / Phase
+      options:
+        - Iteration 1 — v1.0 Play Store Launch
+        - Iteration 2 — v1.1 Human-First & Accessibility
+        - Iteration 3 — v2.0 Optional Extensions
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - area:play-store
+        - area:web-ui
+        - area:privacy
+        - area:integrations
+    validations:
+      required: true
+  - type: textarea
+    id: checklist
+    attributes:
+      label: Done when
+      value: |
+        - [ ] Implemented
+        - [ ] Tested on mobile viewport (and parity tests still pass)
+        - [ ] Bumped `VERSION` in `web/sw.js` if any cached web file changed
+    validations:
+      required: false

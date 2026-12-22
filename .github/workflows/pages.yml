@@ -18,7 +18,21 @@ jobs:
         with: { python-version: "3.12" }
       - uses: actions/setup-node@v4
         with: { node-version: "20" }
-      - run: node tests/parity.test.js
+      - name: Run Python/JS parity tests
+        run: node tests/parity.test.js
+      - name: Check web JavaScript syntax
+        run: |
+          for f in web/*.js; do
+            node --check "$f"
+          done
+      - name: Validate manifest and Play Store JSON templates
+        run: |
+          jq empty web/manifest.webmanifest play-store/assetlinks.json.template play-store/twa-manifest.template.json
+      - name: Check required Play/PWA assets
+        run: |
+          for f in web/index.html web/privacy.html web/sw.js web/manifest.webmanifest web/icon-192.png web/icon-512.png web/icon-maskable-512.png web/.nojekyll; do
+            test -f "$f" || { echo "Missing required file: $f"; exit 1; }
+          done
 
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

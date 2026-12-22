@@ -1,0 +1,33 @@
+name: Bug report
+description: Report a bug in the web app, installed Android app (TWA), or Python CLI.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the bug and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the app
+        2. Tap ...
+        3. See ...
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where did this happen?
+      options:
+        - Android (installed PWA / Play Store TWA)
+        - Android (Chrome browser)
+        - iOS (Safari / Home screen)
+        - Desktop browser
+        - Python CLI
+    validations:
+      required: true
