@@ -1,74 +1,14 @@
-# AI-Reliance Self-Check and Taper Planner
+# AI-Reliance Self-Check
 
-A small Python program that asks how you use AI chatbots, flags risky patterns, and plans a slow, week-by-week cut-back. I built it as my Portfolio Project for CSC510, Foundations of Artificial Intelligence, at CSU Global (Fall 2026).
+Thirteen quick questions about how you use AI chatbots. You see which risky patterns were flagged, why, and a week-by-week plan to cut back.
 
-The blog post version of the self-check is on [deeeznuuuts.com](https://deeeznuuuts.com).
+**[Try it in your browser](https://jstork-csuglobal.github.io/AI-Reliance-Self-Check/)**
 
-This is not a clinical screening tool and it is not medical advice. The questions, cutoffs, and costs are my own picks for the class project, not a validated scale.
+- Your answers stay on your device. There is no account, server, or tracking.
+- It works offline after the first visit, and you can add it to your phone's home screen.
+- You can track your weeks, add calendar reminders, and copy a set of rules for your chatbot.
 
-## Web app
-
-The same program runs in a web browser. Try it at **https://jstork-csuglobal.github.io/AI-Reliance-Self-Check/** (see [CHANGELOG.md](CHANGELOG.md) for what changed).
-
-- Answers stay on the device. There is no server and no tracking.
-- It saves your last answers, plan start date, and completed weeks, then shows "Week N of M" with a progress bar each time you open it.
-- Export weekly calendar reminders (`.ics`), share via your phone's Share menu, or back up/restore/clear local data (`.json`).
-- It works offline after the first visit (with a [privacy policy](web/privacy.html) included for Play Store readiness).
-- It adds two things the Python version does not have. A "Why this exists" section lists five cases from my working paper, *Report the Instruction Set* (Stork, 2026). A question about custom instructions and saved memory adds advice and leaves the flags and plan unchanged.
-- An active plan can copy a short set of rules for your chatbot. You read them first, and nothing is sent anywhere.
-
-The web files are in `web/`. `web/engine.js` is a line-for-line port of the Python. `tests/parity.test.js` runs both on 41 cases and checks that they give the same flags, plan, cost, and number of states expanded. It also checks that plans with cuts never open with a setup-only week and that hard habits can get big cuts.
-
-```
-node tests/parity.test.js
-cd web && python3 -m http.server 8000    # then open http://localhost:8000
-```
-
-### Turn on GitHub Pages
-
-In the repository on GitHub, go to Settings, then Pages, and set Source to "GitHub Actions". The workflow in `.github/workflows/pages.yml` runs the parity test and then publishes `web/` on every push to `main`.
-
-### Install on Android and Google Play
-
-Open the site in Chrome on the phone. Tap the menu, then "Add to Home screen" or "Install app". It opens full screen like a normal app and works offline.
-
-A Play Store listing needs a Trusted Web Activity built with Bubblewrap and a `/.well-known/assetlinks.json` file at the root of a custom domain (for example `check.deeeznuuuts.com`). See [`play-store/GOOGLE_PLAY_CHECKLIST.md`](play-store/GOOGLE_PLAY_CHECKLIST.md) for the step-by-step checklist, templates, and store assets.
-
-### Put it on WordPress
-
-The site runs on a WordPress.com Simple plan. That plan does not allow plugins and usually removes script tags from posts.
-
-- **On the current plan:** link to the Pages URL with a Button block.
-- **With hosting features turned on** (WordPress.com, Settings, Hosting features): upload `wordpress/ai-reliance-self-check/` as a plugin, then add the shortcode `[ai_reliance_check]` to any page. The frame grows to fit the app. Options: `src="..."` for another host, `audio="https://.../file.mp3"` for an audio player.
-
-### Audio overview
-
-To show an audio player in "Why this exists", download the audio file from NotebookLM and upload it to the WordPress media library. Then put its https link in `web/config.js` as `audioSrc`. You can also pass it with the shortcode's `audio` option.
-
-## How to run the Python version
-
-You need Python 3. The program uses only the standard library, so there is nothing to install.
-
-```
-python reliance_planner.py          # answer the questions yourself
-python reliance_planner.py --demo   # run once with the default answers
-```
-
-Press Enter at any question to accept the default shown in [brackets]. Hours are entered in half-hour steps (0, 0.5, 1, 1.5, ...).
-
-## What it asks
-
-For each of three habits (homework and writing help, everyday decisions, late-night chatting):
-
-- Hours a day now
-- Hours a day you want
-- How hard it is to cut (1 to 3)
-
-Then three questions about how you use chatbots:
-
-- Out of 10 answers, how many do you accept without checking?
-- Last week, how many decisions did you talk over with a person?
-- Does the chatbot usually agree with you?
+This is not a clinical screening tool and it is not medical advice. The questions, cutoffs, and costs are my own picks for a class project, not a validated scale. If you are in crisis in the US, call or text 988.
 
 ## What it flags
 
@@ -79,9 +19,14 @@ Then three questions about how you use chatbots:
 | Isolation | You bring decisions to a chatbot, and talked 2 or fewer over with a person last week | Pick one person to talk daily decisions over with |
 | Late-night drift | 1 or more hours a day of late-night chatting | Charge the phone outside the bedroom at night |
 
-Each flag prints the rule that fired and the facts it matched, so you can see why it was raised.
+Each flag shows the rule that fired and the facts it matched, so you can see why it was raised.
 
 ## How it works
+
+Your answers go through six if-then rules, which decide the flags. A planner then treats each week as one step and searches for the lowest-effort path to your target. There is no AI model inside.
+
+<details>
+<summary>Technical details: rules, planner, costs, and search</summary>
 
 **Expert system.** Your answers become facts, stored as Python tuples. Six if-then rules run with forward chaining until no new facts appear. Rules R5 and R6 use variables, so one rule covers every habit and pattern. A habit tied to a flagged pattern is marked at risk, and its support steps become required.
 
@@ -98,14 +43,34 @@ Here `d` is the habit's difficulty: your 1 to 3 rating, plus 1 if the habit is a
 
 **Search.** A* search finds the lowest-cost plan (Hart et al., 1968). Its heuristic prices each remaining block at the cheapest rate that habit could ever reach, so it never overestimates. Uniform cost search runs on the same problem, and the program prints how many states each one expanded.
 
+</details>
+
+## Run it yourself
+
+The Python version needs only Python 3.
+
+```
+python reliance_planner.py          # answer the questions yourself
+python reliance_planner.py --demo   # run once with the default answers
+```
+
+The browser version is in `web/`. `web/engine.js` is a port of the Python, and a test checks that both give the same results (it needs Node).
+
+```
+node tests/parity.test.js
+cd web && python3 -m http.server 8000    # then open http://localhost:8000
+```
+
 ## Research behind the flags
 
 - Sycophancy: Sharma et al. (2024)
 - Trust in AI and critical thinking: Lee et al. (2025)
 - Heavy chatbot use, loneliness, and dependence: Fang et al. (2025)
 - Phone use before bed: Li et al. (2022)
+- Hidden instructions in chatbots, used in the app's "Why this exists" section: Stork (2026)
 
-## References
+<details>
+<summary>Full references</summary>
 
 Fang, C. M., Liu, A. R., Danry, V., Lee, E., Chan, S. W. T., Pataranutaporn, P., Maes, P., Phang, J., Lampe, M., Ahmad, L., & Agarwal, S. (2025). *How AI and human behaviors shape psychosocial effects of extended chatbot use: A longitudinal randomized controlled study* (arXiv:2503.17473). arXiv. https://doi.org/10.48550/arXiv.2503.17473
 
@@ -120,3 +85,9 @@ Li, L., Wang, L., & Wang, X. (2022). Effect of smartphone use before bedtime on 
 Sharma, M., Tong, M., Korbak, T., Duvenaud, D., Askell, A., Bowman, S. R., Cheng, N., Durmus, E., Hatfield-Dodds, Z., Johnston, S. R., Kravec, S., Maxwell, T., McCandlish, S., Ndousse, K., Rausch, O., Schiefer, N., Yan, D., Zhang, M., & Perez, E. (2024). Towards understanding sycophancy in language models. In *The Twelfth International Conference on Learning Representations*. https://arxiv.org/abs/2310.13548
 
 Stork, J. (2026). *Report the instruction set: Operator documents as an unreported variable in model self-report research* [Working paper].
+
+</details>
+
+## About
+
+Built by Jordan Stork, [Deeez Nuuuts Consulting LLC](https://deeeznuuuts.com), as a portfolio project for CSC510, Foundations of Artificial Intelligence, at CSU Global (Fall 2026). See the [changelog](CHANGELOG.md) and [privacy policy](web/privacy.html). Setup and publishing steps are in the [maintainer notes](docs/MAINTAINING.md).
