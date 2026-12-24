@@ -144,7 +144,16 @@ ol.weeks li.done .wk::before { content: "\2713  "; }
 .foot { padding: 12px max(18px, env(safe-area-inset-right)) max(40px, calc(24px + env(safe-area-inset-bottom))) max(18px, env(safe-area-inset-left)); }
 .foot p { margin: 6px 0; }
 
+.tips { border-left: 4px solid var(--neon); }
+.tip-body { min-height: 190px; transition: opacity 400ms ease; }
+.tips.fading .tip-body { opacity: 0; }
+.tip-ask { font-family: "Fredoka", ui-rounded, sans-serif; font-weight: 600; font-size: 20px; line-height: 1.3; margin: 0 0 6px; }
+.tip-controls { display: flex; gap: 8px; }
+.tip-controls button { font-size: 14px; padding: 8px 14px; }
+@media (prefers-reduced-motion: reduce) { .tip-body { transition: none; } }
+
 @media print {
+  .tips { display: none !important; }
   .top button, .banner, form, details.why, details.data-tools, .actions, .foot a { display: none !important; }
   .card { box-shadow: none; border: 0; padding: 0; }
 }

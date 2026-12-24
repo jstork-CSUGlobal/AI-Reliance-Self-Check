@@ -12,6 +12,7 @@ Not a clinical tool. The cutoffs and costs are design choices, not validated val
 python reliance_planner.py               # Python 3, no packages; asks the questions
 python reliance_planner.py --demo        # uses the default answers
 node tests/parity.test.js                # needs Node and Python 3
+node --test tests/trainers.test.js        # needs Node
 cd web && python3 -m http.server 8000    # then open http://localhost:8000
 ```
 
@@ -22,8 +23,10 @@ cd web && python3 -m http.server 8000    # then open http://localhost:8000
 | `reliance_planner.py` | Reference version: rules, planner, search, command line |
 | `web/engine.js` | JavaScript port of the same logic |
 | `web/app.js`, `web/index.html` | Browser interface and local storage |
+| `web/tips.js` | Rotating tips |
+| `web/train/` | Seven training exercises. `audit.js` and `delegate.js` hold their rules, `drills.js` holds the scenarios |
 | `web/sw.js` | Offline cache |
-| `tests/` | Python and JavaScript parity test |
+| `tests/` | Parity test and training tests |
 | `.github/workflows/pages.yml` | Runs the checks, then publishes `web/` from `main` |
 
 The browser version has no dependencies, build step, server, or tracking. State is kept in `localStorage`.
@@ -71,9 +74,13 @@ A* (Hart et al., 1968) finds the lowest-cost plan. The heuristic charges each re
 
 ## Tests
 
-`tests/parity.test.js` runs 41 cases through both versions and compares flags, plan, cost, and states expanded. It also checks a support-only case and 192 plan shapes: a plan with cuts never opens with a setup-only week, and hard habits can get big cuts. A failed check blocks the deploy.
+`tests/parity.test.js` runs 41 cases through both versions and compares flags, plan, cost, and states expanded. It also checks a support-only case and 192 plan shapes: a plan with cuts never opens with a setup-only week, and hard habits can get big cuts. `tests/trainers.test.js` checks the training rules, the scenarios, and offline caching. A failed check blocks the deploy.
 
 If you change the rules or costs, change `reliance_planner.py` and `web/engine.js` together.
+
+## License
+
+[GNU AGPL, version 3 or later](LICENSE). If you run a changed version for other people, you have to share your changes. The Deeez Nuuuts name and logo are not covered. The Fredoka font uses the SIL Open Font License.
 
 ## References
 

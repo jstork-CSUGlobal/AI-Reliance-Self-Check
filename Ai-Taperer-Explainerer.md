@@ -28,6 +28,10 @@ I had a case on file, too. In my working paper, a chatbot was told "Be friendly,
 
 **Late-night drift.** It's late, you're tired, and you're still typing. The fix is to charge the phone outside the bedroom.
 
+## Practice, not just a plan
+
+There are seven short exercises. Some teach you to spot flattery, a made-up detail, or a hidden instruction. Others help you call a person, close the tab, or decide what to hand to an AI. One reads your own chatbot instructions and points at the lines that ask for a yes-man.
+
 ## Why taper instead of quit
 
 Chatbots are useful. Plenty of people need them for school or work, so "just stop" is bad advice for them.
@@ -46,7 +50,7 @@ This runs on six if-then rules and a search method from 1968. The same answers g
 
 The questions are personal. I don't want your answers, so the app has no way to send them to me. There is no account and no tracking.
 
-It's also open to read. If you don't believe me, check the code.
+The code is open source under the AGPL. If you don't believe me, check it.
 
 ## What it can't do
 
