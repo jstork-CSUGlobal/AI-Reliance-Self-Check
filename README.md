@@ -1,36 +1,60 @@
 # AI-Reliance Self-Check
 
-Thirteen quick questions about how you use AI chatbots. You see which risky patterns were flagged, why, and a week-by-week plan to cut back.
+A rule-based expert system and A* planner that turns thirteen answers about chatbot use into flagged patterns and a weekly taper plan. Python reference version, plus a JavaScript port that runs in the browser.
 
-**[Try it in your browser](https://jstork-csuglobal.github.io/AI-Reliance-Self-Check/)**
+[Live app](https://jstork-csuglobal.github.io/AI-Reliance-Self-Check/) | [Why it exists](Ai-Taperer-Explainerer.md) | [Changelog](CHANGELOG.md) | [Maintainer notes](docs/MAINTAINING.md)
 
-- Your answers stay on your device. There is no account, server, or tracking.
-- It works offline after the first visit, and you can add it to your phone's home screen.
-- You can track your weeks, add calendar reminders, and copy a set of rules for your chatbot.
+Not a clinical tool. The cutoffs and costs are design choices, not validated values.
 
-This is not a clinical screening tool and it is not medical advice. The questions, cutoffs, and costs are my own picks for a class project, not a validated scale. If you are in crisis in the US, call or text 988.
+## Run it
 
-## What it flags
+```
+python reliance_planner.py               # Python 3, no packages; asks the questions
+python reliance_planner.py --demo        # uses the default answers
+node tests/parity.test.js                # needs Node and Python 3
+cd web && python3 -m http.server 8000    # then open http://localhost:8000
+```
 
-| Pattern | Flags when | Support step |
+## Files
+
+| Path | Contents |
+| --- | --- |
+| `reliance_planner.py` | Reference version: rules, planner, search, command line |
+| `web/engine.js` | JavaScript port of the same logic |
+| `web/app.js`, `web/index.html` | Browser interface and local storage |
+| `web/sw.js` | Offline cache |
+| `tests/` | Python and JavaScript parity test |
+| `.github/workflows/pages.yml` | Runs the checks, then publishes `web/` from `main` |
+
+The browser version has no dependencies, build step, server, or tracking. State is kept in `localStorage`.
+
+## Rules
+
+Answers become facts, stored as tuples. Forward chaining fires the rules until no new facts appear. `?h`, `?p`, and `?s` are variables for habit, pattern, and support step.
+
+| Fact | Set when |
+| --- | --- |
+| `accepts_unchecked high` | 6 or more of 10 answers accepted unchecked |
+| `bot_agrees often` | The chatbot usually agrees |
+| `daily_hours high` | 4 or more hours a day in total |
+| `talks_to_people low` | 2 or fewer decisions talked over with a person last week |
+| `uses_late yes` | 1 or more late-night hours a day |
+| `uses ?h` | More than 0 hours on that habit |
+
+| Rule | If | Then |
 | --- | --- | --- |
-| Sycophancy acceptance | 6 or more of 10 answers accepted unchecked, and the chatbot usually agrees with you | Ask the chatbot to argue the other side before deciding |
-| Over-reliance | 6 or more of 10 answers accepted unchecked, and 4 or more total hours a day | Check one chatbot answer a day against a second source |
-| Isolation | You bring decisions to a chatbot, and talked 2 or fewer over with a person last week | Pick one person to talk daily decisions over with |
-| Late-night drift | 1 or more hours a day of late-night chatting | Charge the phone outside the bedroom at night |
+| R1 | `accepts_unchecked high` and `bot_agrees often` | `flagged sycophancy_acceptance` |
+| R2 | `accepts_unchecked high` and `daily_hours high` | `flagged over_reliance` |
+| R3 | `talks_to_people low` and `uses decisions` | `flagged isolation` |
+| R4 | `uses_late yes` | `flagged late_night_drift` |
+| R5 | `tied_to ?h ?p` and `flagged ?p` | `at_risk ?h` |
+| R6 | `flagged ?p` and `fixed_by ?p ?s` | `needs ?s` |
 
-Each flag shows the rule that fired and the facts it matched, so you can see why it was raised.
+Each derived fact keeps the rule and facts that produced it, and the app shows them with the flag. The question about custom instructions only adds advice. It does not change the flags or the plan.
 
-## How it works
+## Planner
 
-Your answers go through six if-then rules, which decide the flags. A planner then treats each week as one step and searches for the lowest-effort path to your target. There is no AI model inside.
-
-<details>
-<summary>Technical details: rules, planner, costs, and search</summary>
-
-**Expert system.** Your answers become facts, stored as Python tuples. Six if-then rules run with forward chaining until no new facts appear. Rules R5 and R6 use variables, so one rule covers every habit and pattern. A habit tied to a flagged pattern is marked at risk, and its support steps become required.
-
-**Symbolic planning.** Each week of the plan is an action with preconditions and effects, in the style of STRIPS (Fikes & Nilsson, 1971). A small cut removes half an hour a day. A big cut removes an hour, cannot hit the same habit two weeks in a row, and on an at-risk habit needs that habit's support steps in place first. A setup week adds one support step, and can carry a small cut on a habit that step supports. Once a habit's support steps are in place, cutting it gets cheaper.
+A state holds the hours left on each habit, the habit that got a big cut last week, and the support steps in place. One action is one week, in the style of STRIPS (Fikes & Nilsson, 1971).
 
 | Action | Preconditions | Effects | Cost |
 | --- | --- | --- | --- |
@@ -41,53 +65,18 @@ Your answers go through six if-then rules, which decide the flags. A planner the
 
 Here `d` is the habit's difficulty: your 1 to 3 rating, plus 1 if the habit is at risk (4 at most), minus 1 once its support steps are in place (1 at least). One big cut beats two small cuts whenever `d` is under 4.
 
-**Search.** A* search finds the lowest-cost plan (Hart et al., 1968). Its heuristic prices each remaining block at the cheapest rate that habit could ever reach, so it never overestimates. Uniform cost search runs on the same problem, and the program prints how many states each one expanded.
+## Search
 
-</details>
+A* (Hart et al., 1968) finds the lowest-cost plan. The heuristic charges each remaining half hour the cheapest rate that habit could reach, and adds 1 for each missing support step. It never overestimates, so the plan is optimal for these costs. Uniform cost search solves the same problem as a comparison, and both report how many states they expanded.
 
-## Run it yourself
+## Tests
 
-The Python version needs only Python 3.
+`tests/parity.test.js` runs 41 cases through both versions and compares flags, plan, cost, and states expanded. It also checks a support-only case and 192 plan shapes: a plan with cuts never opens with a setup-only week, and hard habits can get big cuts. A failed check blocks the deploy.
 
-```
-python reliance_planner.py          # answer the questions yourself
-python reliance_planner.py --demo   # run once with the default answers
-```
+If you change the rules or costs, change `reliance_planner.py` and `web/engine.js` together.
 
-The browser version is in `web/`. `web/engine.js` is a port of the Python, and a test checks that both give the same results (it needs Node).
-
-```
-node tests/parity.test.js
-cd web && python3 -m http.server 8000    # then open http://localhost:8000
-```
-
-## Research behind the flags
-
-- Sycophancy: Sharma et al. (2024)
-- Trust in AI and critical thinking: Lee et al. (2025)
-- Heavy chatbot use, loneliness, and dependence: Fang et al. (2025)
-- Phone use before bed: Li et al. (2022)
-- Hidden instructions in chatbots, used in the app's "Why this exists" section: Stork (2026)
-
-<details>
-<summary>Full references</summary>
-
-Fang, C. M., Liu, A. R., Danry, V., Lee, E., Chan, S. W. T., Pataranutaporn, P., Maes, P., Phang, J., Lampe, M., Ahmad, L., & Agarwal, S. (2025). *How AI and human behaviors shape psychosocial effects of extended chatbot use: A longitudinal randomized controlled study* (arXiv:2503.17473). arXiv. https://doi.org/10.48550/arXiv.2503.17473
+## References
 
 Fikes, R. E., & Nilsson, N. J. (1971). STRIPS: A new approach to the application of theorem proving to problem solving. *Artificial Intelligence, 2*(3–4), 189–208. https://doi.org/10.1016/0004-3702(71)90010-5
 
 Hart, P. E., Nilsson, N. J., & Raphael, B. (1968). A formal basis for the heuristic determination of minimum cost paths. *IEEE Transactions on Systems Science and Cybernetics, 4*(2), 100–107. https://doi.org/10.1109/TSSC.1968.300136
-
-Lee, H.-P., Sarkar, A., Tankelevitch, L., Drosos, I., Rintel, S., Banks, R., & Wilson, N. (2025). The impact of generative AI on critical thinking: Self-reported reductions in cognitive effort and confidence effects from a survey of knowledge workers. In *Proceedings of the 2025 CHI Conference on Human Factors in Computing Systems* (Article 1121). ACM. https://doi.org/10.1145/3706598.3713778
-
-Li, L., Wang, L., & Wang, X. (2022). Effect of smartphone use before bedtime on smartphone addiction behaviors among Chinese college students. *Frontiers in Psychology, 13*, Article 1023245. https://doi.org/10.3389/fpsyg.2022.1023245
-
-Sharma, M., Tong, M., Korbak, T., Duvenaud, D., Askell, A., Bowman, S. R., Cheng, N., Durmus, E., Hatfield-Dodds, Z., Johnston, S. R., Kravec, S., Maxwell, T., McCandlish, S., Ndousse, K., Rausch, O., Schiefer, N., Yan, D., Zhang, M., & Perez, E. (2024). Towards understanding sycophancy in language models. In *The Twelfth International Conference on Learning Representations*. https://arxiv.org/abs/2310.13548
-
-Stork, J. (2026). *Report the instruction set: Operator documents as an unreported variable in model self-report research* [Working paper].
-
-</details>
-
-## About
-
-Built by Jordan Stork, [Deeez Nuuuts Consulting LLC](https://deeeznuuuts.com), as a portfolio project for CSC510, Foundations of Artificial Intelligence, at CSU Global (Fall 2026). See the [changelog](CHANGELOG.md) and [privacy policy](web/privacy.html). Setup and publishing steps are in the [maintainer notes](docs/MAINTAINING.md).
