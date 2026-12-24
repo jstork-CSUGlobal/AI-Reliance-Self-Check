@@ -43,6 +43,19 @@
 
 <section id="current" class="card current" hidden aria-live="polite"></section>
 
+<aside id="tips" class="card tips" aria-label="Tips" hidden>
+  <div class="tip-body">
+    <p class="eyebrow">Loading tip</p>
+    <p id="tipAsk" class="tip-ask"></p>
+    <p id="tipTry"></p>
+  </div>
+  <div class="tip-controls">
+    <button type="button" id="tipNext" class="ghost">Next</button>
+    <button type="button" id="tipPause" class="ghost">Pause</button>
+    <button type="button" id="tipHide" class="ghost">Hide</button>
+  </div>
+</aside>
+
 <details class="card why">
   <summary><h2>Why this exists</h2><span class="hint">Five things that happened in one real study</span></summary>
   <p>These come from a working paper on hidden instruction files in chatbot research (Stork, 2026). Each one is a pattern this check looks for.</p>
@@ -143,5 +156,6 @@
 <script src="config.js"></script>
 <script src="engine.js"></script>
 <script src="app.js"></script>
+<script src="tips.js"></script>
 </body>
 </html>
