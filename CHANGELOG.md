@@ -8,6 +8,7 @@
 - The default plan is now 8 weeks. It was 13. Plans that people already started are saved on their device and do not change.
 
 ### Added
+- Tips that fade in and out like a video game loading screen. You can pause, skip, or hide them, and they stay still if your device asks for less motion.
 - Copyable rules for your chatbot, built from the current week of an active plan.
 - Terms of use page, a short summary on the privacy policy, and iPhone install steps.
 - README table of planner actions, preconditions, effects, and costs.
