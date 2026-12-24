@@ -60,6 +60,23 @@ const noPlan = E.run({ ...atTargetWithFlag, unchecked: 5, agrees: false });
 assert.deepStrictEqual(noPlan.flags, []);
 assert.strictEqual(noPlan.plan, null);
 
+// A plan with cuts opens with one, and hard habits still get big cuts.
+// Setup-only weeks are fine when every habit is already at its target.
+let planned = 0;
+for (const now of [0.5, 1, 2, 3]) for (const diff of [1, 2, 3])
+  for (const unchecked of [3, 7]) for (const talks of [1, 5]) for (const only of [null, ...E.HABITS]) {
+    const c = { current: {}, target: {}, difficulty: {}, unchecked, talks, agrees: true };
+    for (const h of E.HABITS) {
+      c.current[h] = only && only !== h ? 0 : now;
+      c.target[h] = 0;
+      c.difficulty[h] = diff;
+    }
+    const kinds = E.run(c).plan.weeks.map((w) => w.kind);
+    assert.notStrictEqual(kinds[0], "setup", `opens with a cut: ${JSON.stringify(c)}`);
+    if (now >= 2) assert.ok(kinds.includes("big"), `uses a big cut: ${JSON.stringify(c)}`);
+    planned++;
+  }
+
 const d = E.run(E.DEFAULTS);
-console.log(`ok: ${cases.length} parity cases and support-only edge case. Defaults: ${d.plan.weeks.length} weeks, ` +
+console.log(`ok: ${cases.length} parity cases, support-only edge case, ${planned} plan-shape cases. Defaults: ${d.plan.weeks.length} weeks, ` +
   `cost ${d.plan.cost}, A* ${d.plan.expanded} vs UCS ${d.uniform.expanded} expanded.`);

@@ -21,10 +21,10 @@
   };
   const BLOCK_HOURS = 0.5;
   const MAX_BLOCKS = 12;
-  const WEEK_COST = 2;
+  const WEEK_COST = 4;
   const SMALL_CUT = 1;
   const BIG_CUT = 2;
-  const SETUP_COST = 3;
+  const SETUP_COST = 1;
   const MAX_DIFFICULTY = 4;
 
   const DEFAULTS = {
@@ -160,6 +160,8 @@
       HABITS.forEach((h, i) => {
         this.operators.push(Action(`small cut on ${HABIT_NAMES[h]}`, i, SMALL_CUT, [], []));
         this.operators.push(Action(`big cut on ${HABIT_NAMES[h]}`, i, BIG_CUT, guards[h], []));
+        for (const step of guards[h])
+          this.operators.push(Action(`set up: ${SUPPORT_STEPS[step]} + small cut on ${HABIT_NAMES[h]}`, i, SMALL_CUT, [], [step]));
       });
       for (const step of Array.from(this.needed).sort())
         this.operators.push(Action(`set up: ${SUPPORT_STEPS[step]}`, -1, 0, [], [step]));
@@ -178,9 +180,8 @@
       const legal = [];
       for (const op of this.operators) {
         if (!subset(op.pre, inPlace)) continue;
-        if (op.size === 0) {
-          if (subset(op.add, inPlace)) continue;
-        } else {
+        if (op.add.size && subset(op.add, inPlace)) continue;
+        if (op.size > 0) {
           const room = levels[op.habit] - this.target[op.habit];
           if (room < op.size) continue;
           if (op.size === BIG_CUT && op.habit === lastBig) continue;
@@ -206,9 +207,10 @@
       return levels.every((v, i) => v === this.target[i]) && subset(this.needed, inPlace);
     }
     cost(state, op) {
-      if (op.size === 0) return SETUP_COST;
+      const extra = op.add.size ? SETUP_COST : 0;
+      if (op.size === 0) return WEEK_COST + extra;
       const d = this.currentDifficulty(op.habit, state[2]);
-      return op.size === SMALL_CUT ? WEEK_COST + d : WEEK_COST + 3 * d;
+      return op.size === SMALL_CUT ? WEEK_COST + extra + d : WEEK_COST + 3 * d;
     }
     heuristic(state) {
       const [levels, , inPlace] = state;
@@ -337,7 +339,8 @@
     for (let i = 1; i < path.length; i++) {
       const [op, st] = path[i];
       weeks.push({
-        week: i, action: op.name, kind: op.size === 0 ? "setup" : op.size === BIG_CUT ? "big" : "small",
+        week: i, action: op.name, kind: op.size === 0 ? "setup" : op.size === BIG_CUT ? "big" : op.add.size ? "pair" : "small",
+        habit: op.habit < 0 ? null : HABITS[op.habit], step: Array.from(op.add)[0] || null,
         levels: st[0].slice(), hours: st[0].map((b) => b * BLOCK_HOURS),
         cost: problem.cost(path[i - 1][1], op),
       });

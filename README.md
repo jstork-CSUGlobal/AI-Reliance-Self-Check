@@ -8,15 +8,16 @@ This is not a clinical screening tool and it is not medical advice. The question
 
 ## Web app
 
-The same program runs in a web browser. Try it at **https://jstork-csuglobal.github.io/AI-Reliance-Self-Check/** (live once GitHub Pages is turned on; see below).
+The same program runs in a web browser. Try it at **https://jstork-csuglobal.github.io/AI-Reliance-Self-Check/** (see [CHANGELOG.md](CHANGELOG.md) for what changed).
 
 - Answers stay on the device. There is no server and no tracking.
 - It saves your last answers, plan start date, and completed weeks, then shows "Week N of M" with a progress bar each time you open it.
 - Export weekly calendar reminders (`.ics`), share via your phone's Share menu, or back up/restore/clear local data (`.json`).
 - It works offline after the first visit (with a [privacy policy](web/privacy.html) included for Play Store readiness).
 - It adds two things the Python version does not have. A "Why this exists" section lists five cases from my working paper, *Report the Instruction Set* (Stork, 2026). A question about custom instructions and saved memory adds advice and leaves the flags and plan unchanged.
+- An active plan can copy a short set of rules for your chatbot. You read them first, and nothing is sent anywhere.
 
-The web files are in `web/`. `web/engine.js` is a line-for-line port of the Python. `tests/parity.test.js` runs both on 41 cases and checks that they give the same flags, plan, cost, and number of states expanded.
+The web files are in `web/`. `web/engine.js` is a line-for-line port of the Python. `tests/parity.test.js` runs both on 41 cases and checks that they give the same flags, plan, cost, and number of states expanded. It also checks that plans with cuts never open with a setup-only week and that hard habits can get big cuts.
 
 ```
 node tests/parity.test.js
@@ -84,7 +85,16 @@ Each flag prints the rule that fired and the facts it matched, so you can see wh
 
 **Expert system.** Your answers become facts, stored as Python tuples. Six if-then rules run with forward chaining until no new facts appear. Rules R5 and R6 use variables, so one rule covers every habit and pattern. A habit tied to a flagged pattern is marked at risk, and its support steps become required.
 
-**Symbolic planning.** Each week of the plan is an action with preconditions and effects, in the style of STRIPS (Fikes & Nilsson, 1971). A small cut removes half an hour a day. A big cut removes an hour, cannot hit the same habit two weeks in a row, and on an at-risk habit needs that habit's support steps in place first. A setup week adds one support step. Once a habit's support steps are in place, cutting it gets cheaper.
+**Symbolic planning.** Each week of the plan is an action with preconditions and effects, in the style of STRIPS (Fikes & Nilsson, 1971). A small cut removes half an hour a day. A big cut removes an hour, cannot hit the same habit two weeks in a row, and on an at-risk habit needs that habit's support steps in place first. A setup week adds one support step, and can carry a small cut on a habit that step supports. Once a habit's support steps are in place, cutting it gets cheaper.
+
+| Action | Preconditions | Effects | Cost |
+| --- | --- | --- | --- |
+| Small cut | At least 0.5 h above target | Habit drops 0.5 h | 4 + d |
+| Big cut | At least 1 h above target; no big cut on this habit last week; its support steps are in place | Habit drops 1 h | 4 + 3d |
+| Setup only | Step is needed and not in place | Step is in place | 5 |
+| Setup + small cut | Both of the above, for a habit the step supports | Step is in place; habit drops 0.5 h | 5 + d |
+
+Here `d` is the habit's difficulty: your 1 to 3 rating, plus 1 if the habit is at risk (4 at most), minus 1 once its support steps are in place (1 at least). One big cut beats two small cuts whenever `d` is under 4.
 
 **Search.** A* search finds the lowest-cost plan (Hart et al., 1968). Its heuristic prices each remaining block at the cheapest rate that habit could ever reach, so it never overestimates. Uniform cost search runs on the same problem, and the program prints how many states each one expanded.
 
