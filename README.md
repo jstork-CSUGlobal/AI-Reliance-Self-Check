@@ -58,6 +58,7 @@ The browser version is in `web/`. `web/engine.js` is a port of the Python, and a
 
 ```
 node tests/parity.test.js
+node --test tests/trainers.test.js
 cd web && python3 -m http.server 8000    # then open http://localhost:8000
 ```
 
@@ -87,6 +88,12 @@ Sharma, M., Tong, M., Korbak, T., Duvenaud, D., Askell, A., Bowman, S. R., Cheng
 Stork, J. (2026). *Report the instruction set: Operator documents as an unreported variable in model self-report research* [Working paper].
 
 </details>
+
+## License
+
+[GNU AGPL, version 3 or later](LICENSE). You can use, change, and share the code. If you run a changed version for other people, you have to share your changes too.
+
+The license covers the code. It does not cover the Deeez Nuuuts name or logo. The Fredoka font has its own license, the SIL Open Font License.
 
 ## About
 

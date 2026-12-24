@@ -4,7 +4,7 @@
  * Description: Embeds the AI-Reliance Self-Check web app with [ai_reliance_check]. The frame grows to fit its content.
  * Version: 1.0.0
  * Author: Jordan Stork
- * License: MIT
+ * License: AGPL-3.0-or-later
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

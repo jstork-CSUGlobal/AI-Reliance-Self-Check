@@ -20,9 +20,11 @@ jobs:
         with: { node-version: "20" }
       - name: Run Python/JS parity tests
         run: node tests/parity.test.js
+      - name: Run training tests
+        run: node --test tests/trainers.test.js
       - name: Check web JavaScript syntax
         run: |
-          for f in web/*.js; do
+          for f in web/*.js web/train/*.js; do
             node --check "$f"
           done
       - name: Validate manifest and Play Store JSON templates

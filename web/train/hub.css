@@ -1,0 +1,19 @@
+main:focus { outline: 0; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 12px 0; }
+.tile { display: block; padding: 16px; min-height: 96px; background: var(--card); border: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.tile:hover, .tile:focus-visible { border-color: var(--link); }
+.tile b { display: block; font-size: 17px; }
+.tile .small { display: block; margin-top: 4px; }
+.tile.pick { border-left: 4px solid var(--neon); }
+textarea, input[type=text] { width: 100%; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); padding: 12px; }
+textarea { min-height: 170px; }
+.setup { white-space: pre-line; background: var(--chip); padding: 14px; margin: 12px 0; }
+.opts { display: grid; gap: 10px; }
+.opts button { justify-content: flex-start; text-align: left; border-color: var(--line); background: transparent; color: var(--ink); }
+.opts button.right { border-color: var(--ok); }
+.opts button.wrong { border-color: #ff4d6a; }
+.opts button:disabled { opacity: 1; cursor: default; }
+.clock { font-size: 56px; font-weight: 800; font-variant-numeric: tabular-nums; margin: 8px 0; }
+.good { color: var(--ok); }
+.flag .fix { margin-top: 8px; }
+.flag h3 { text-transform: none; }

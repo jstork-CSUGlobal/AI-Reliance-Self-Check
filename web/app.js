@@ -15,7 +15,14 @@
   const save = (patch) => {
     try { localStorage.setItem(STORE, JSON.stringify(Object.assign(load(), patch))); } catch (e) { /* private mode */ }
   };
-  const clearAll = () => { try { localStorage.removeItem(STORE); } catch (e) { /* ignore */ } };
+  // Which trainer goes with each flag: [page anchor, name].
+  const TRAINERS = {
+    sycophancy_acceptance: ["suckup", "Spot the Suck-Up"],
+    over_reliance: ["source", "Second Source"],
+    isolation: ["human", "Ask a Human First"],
+    late_night_drift: ["tab", "Close the Tab"],
+  };
+  const clearAll = () => { try { localStorage.removeItem(STORE); localStorage.removeItem("tp.v1"); } catch (e) { /* ignore */ } };
   function persistStorage() {
     if (navigator.storage && navigator.storage.persist) {
       navigator.storage.persist().catch(() => {});
@@ -237,7 +244,8 @@
     for (const f of r.flags) {
       h += `<div class="flag"><h3>${esc(f.label)}</h3>
         <p>Rule ${esc(f.rule)} fired because ${esc(f.reason)}.</p>
-        <p class="small facts">Facts used: ${f.used.map((u) => `<code>${esc(u.join(" "))}</code>`).join(" ")}</p></div>`;
+        <p class="small facts">Facts used: ${f.used.map((u) => `<code>${esc(u.join(" "))}</code>`).join(" ")}</p>
+        ${TRAINERS[f.pattern] ? `<p><a href="train/index.html#${TRAINERS[f.pattern][0]}">Practice: ${TRAINERS[f.pattern][1]}</a></p>` : ""}</div>`;
     }
     if (r.atRisk.length) {
       h += `<h3>Habits at risk</h3><ul>` + r.atRisk.map((x) =>
@@ -245,7 +253,7 @@
     }
     if (a.persona !== "n") {
       h += `<div class="advice"><strong>${a.persona === "y" ? "You use saved instructions or memory." : "You are not sure whether saved instructions or memory are on."}</strong>
-        These settings can tell a chatbot to agree with you, copy your voice, and avoid ending on a question. You stop seeing them after you write them. Open them and read them again this week. Try one chat with them turned off and compare.</div>`;
+        These settings can tell a chatbot to agree with you, copy your voice, and avoid ending on a question. You stop seeing them after you write them. Open them and read them again this week. Try one chat with them turned off and compare. <a href="train/index.html#audit">Check them with the Instruction Audit</a>.</div>`;
     }
     h += `</div>`;
 
