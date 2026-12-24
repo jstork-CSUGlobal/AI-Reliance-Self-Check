@@ -47,10 +47,10 @@ HABIT_NAMES = {"homework": "Homework and writing help",
 
 BLOCK_HOURS = 0.5      # one block is half an hour a day
 MAX_BLOCKS = 12        # 6 hours a day is the most the program accepts
-WEEK_COST = 2          # every week on the plan costs this much
+WEEK_COST = 4          # every week on the plan costs this much
 SMALL_CUT = 1          # blocks removed by a small cut
 BIG_CUT = 2            # blocks removed by a big cut
-SETUP_COST = 3         # cost of a week spent setting up a support step
+SETUP_COST = 1         # extra effort of starting a support step that week
 MAX_DIFFICULTY = 4     # difficulty after the rule base raises it
 
 # Defaults used when the user just presses Enter.
@@ -211,7 +211,10 @@ class Action:
 
     pre_facts: support steps that must already be in place
     add_facts: support steps this action puts in place
-    habit/size: which habit gets cut and by how many blocks (0 for setup)
+    habit/size: which habit gets cut and by how many blocks (0 for setup only)
+
+    A small cut can share its week with a support step for the same habit.
+    That week has both a size and an add_fact.
     """
 
     def __init__(self, name, habit, size, pre_facts, add_facts):
@@ -241,9 +244,19 @@ class TaperProblem:
            habit's flagged patterns to be in place first.
 
     Effects:
-        A cut lowers one habit. A setup week adds a support step. Once all
-        support steps for an at-risk habit are in place, that habit is one
-        point easier to cut, so setting supports up early can pay off.
+        A cut lowers one habit. A setup week adds a support step, and can
+        carry a small cut on a habit that step supports. Once all support
+        steps for an at-risk habit are in place, that habit is one point
+        easier to cut, so setting supports up early can pay off.
+
+    Costs (d is the habit's current difficulty):
+        small cut          WEEK_COST + d
+        big cut            WEEK_COST + 3d
+        setup only         WEEK_COST + SETUP_COST
+        setup + small cut  WEEK_COST + SETUP_COST + d
+        With WEEK_COST = 4, one big cut beats two small cuts when d < 4 and
+        ties at d = 4. A big cut is therefore worth taking on a hard habit,
+        but only after its support steps are in place.
     """
 
     def __init__(self, current, target, difficulty, needed, guards):
@@ -261,6 +274,10 @@ class TaperProblem:
                                          i, SMALL_CUT, [], []))
             self.operators.append(Action(f"big cut on {HABIT_NAMES[h]}",
                                          i, BIG_CUT, guards[h], []))
+            for step in guards[h]:
+                self.operators.append(Action(
+                    f"set up: {SUPPORT_STEPS[step]} + small cut on {HABIT_NAMES[h]}",
+                    i, SMALL_CUT, [], [step]))
         for step in sorted(self.needed):
             self.operators.append(Action(f"set up: {SUPPORT_STEPS[step]}",
                                          -1, 0, [], [step]))
@@ -286,10 +303,9 @@ class TaperProblem:
         for op in self.operators:
             if not op.pre_facts <= in_place:
                 continue
-            if op.size == 0:
-                if op.add_facts <= in_place:
-                    continue           # already set up
-            else:
+            if op.add_facts and op.add_facts <= in_place:
+                continue               # already set up
+            if op.size > 0:
                 room = levels[op.habit] - self.target[op.habit]
                 if room < op.size:
                     continue
@@ -314,18 +330,19 @@ class TaperProblem:
         return levels == self.target and self.needed <= in_place
 
     def cost(self, state, op, state2):
+        extra = SETUP_COST if op.add_facts else 0
         if op.size == 0:
-            return SETUP_COST
+            return WEEK_COST + extra
         d = self.current_difficulty(op.habit, state[2])
         if op.size == SMALL_CUT:
-            return WEEK_COST + d
+            return WEEK_COST + extra + d
         return WEEK_COST + 3 * d
 
     def heuristic(self, state):
         """Estimate the cost still left.
 
         Each block still to cut costs at least the cheapest per-block price
-        for that habit, and each missing support step costs one setup week.
+        for that habit, and each missing support step adds SETUP_COST.
         The price uses the lowest difficulty the habit can ever reach.
         No real plan can do better, so the estimate never overestimates.
         """

@@ -87,6 +87,10 @@
 
   // ------------------------------------------------------- helpers / export
   function describe(w) {
+    if (w.kind === "pair") {
+      const [step, habit] = w.action.replace(/^set up: /, "").split(" + small cut on ");
+      return { lead: "Add one support and cut 30 minutes a day:", text: `${step}. Cut: ${habit}` };
+    }
     const name = w.action.replace(/^(small|big) cut on /, "").replace(/^set up: /, "");
     if (w.kind === "setup") return { lead: "Set up:", text: name };
     return { lead: w.kind === "big" ? "Cut 1 hour a day:" : "Cut 30 minutes a day:", text: name };
@@ -96,6 +100,34 @@
   function weeksToText(weeks) {
     const lines = ["My AI taper plan", ""];
     weeks.forEach((w) => { const d = describe(w); lines.push(`Week ${w.week}: ${d.lead} ${d.text}`); });
+    return lines.join("\n");
+  }
+
+  /** Support steps set up from week 1 through week n. Works on older saved plans too. */
+  function supportsThrough(weeks, n) {
+    return weeks.slice(0, n).map((w) => /^set up: (.+?)(?: \+ small cut on .+)?$/.exec(w.action))
+      .filter(Boolean).map((m) => m[1]);
+  }
+
+  /** A plain instruction block the user can read, edit, and paste into a chatbot. */
+  function taperRules(weeks, n) {
+    const w = weeks[n - 1];
+    const lines = [
+      "I am cutting back on how much I use AI chatbots. Follow these rules with me.",
+      "",
+      `My limits this week (week ${n} of ${weeks.length}):`,
+      ...E.HABITS.map((h, i) => `- ${E.HABIT_NAMES[h]}: ${fmtH(w.hours[i])} a day at most`),
+    ];
+    const steps = supportsThrough(weeks, n);
+    if (steps.length) lines.push("", "Support steps I am using. Remind me of one when it fits:", ...steps.map((s) => `- ${s}`));
+    lines.push("",
+      "How to answer me:",
+      "- Do not agree with me just to be agreeable. Tell me when I am wrong.",
+      "- When I ask you to decide something for me, give the best case against my first choice, then ask who I have talked to about it.",
+      "- Say when you are unsure, and tell me what to check in another source.",
+      "- When my question is answered, stop. Do not suggest more things to chat about.",
+      "",
+      "You cannot track my hours or enforce these limits. I am responsible for that.");
     return lines.join("\n");
   }
 
@@ -209,7 +241,7 @@
     }
     if (r.atRisk.length) {
       h += `<h3>Habits at risk</h3><ul>` + r.atRisk.map((x) =>
-        `<li><strong>${esc(x.name)}</strong>: tied to ${esc(x.patterns.map((p) => p.replace(/_/g, " ")).join(", "))}. Harder to cut, so the plan sets up support first.</li>`).join("") + `</ul>`;
+        `<li><strong>${esc(x.name)}</strong>: tied to ${esc(x.patterns.map((p) => p.replace(/_/g, " ")).join(", "))}. Harder to cut, so big cuts wait until its support steps are in place.</li>`).join("") + `</ul>`;
     }
     if (a.persona !== "n") {
       h += `<div class="advice"><strong>${a.persona === "y" ? "You use saved instructions or memory." : "You are not sure whether saved instructions or memory are on."}</strong>
@@ -225,7 +257,7 @@
           <div class="stat"><b>${fmtH(r.current.reduce((s, b) => s + b, 0) * E.BLOCK_HOURS)}</b><span>a day now</span></div>
           <div class="stat"><b>${fmtH(r.target.reduce((s, b) => s + b, 0) * E.BLOCK_HOURS)}</b><span>a day at the end</span></div>
         </div>
-        <p class="small">One change a week. Setup weeks come first where a habit is at risk, because support makes the cuts easier.</p>
+        <p class="small">Each week works on one habit. Some weeks add a support step and a small cut together. Big cuts on an at-risk habit wait until its support steps are in place.</p>
         <ol class="weeks" id="weeks">` + p.weeks.map((w) => {
           const d = describe(w);
           return `<li class="${w.kind}" data-week="${w.week}"><span class="wk">Week ${w.week}</span>
@@ -240,7 +272,7 @@
           <button type="button" class="ghost" id="printBtn">Print</button>
         </div>
         <details class="small" style="margin-top:14px"><summary>How the plan was found</summary>
-          <p>An expert system turned your answers into facts and fired if-then rules until nothing new appeared. A planner then treated each week as an action with rules about when it is allowed. A* search found the lowest-cost plan (cost ${p.cost}). It looked at ${p.expanded} plans on the way. A blind search that finds the same plan looked at ${r.uniform ? r.uniform.expanded : "?"}.</p>
+          <p>An expert system turned your answers into facts and fired if-then rules until nothing new appeared. A planner then treated each week as an action with rules about when it is allowed. A* search found the lowest-cost plan (cost ${p.cost}). It checked ${p.expanded} possible points along the way (states) to find it. A search with no hints checked ${r.uniform ? r.uniform.expanded : "?"} to reach the same cost.</p>
         </details></div>`;
     } else {
       h += `<div class="card"><p class="none">You are already at your target and nothing was flagged. No plan needed.</p></div>`;
@@ -287,7 +319,7 @@
     let h;
     if (wk > total || done.length === total) {
       h = `<p class="eyebrow">${done.length === total ? "All weeks checked off" : "Plan finished"}</p>
-        <h2>${total} of ${total} weeks complete</h2>
+        <h2>${done.length} of ${total} weeks checked off</h2>
         <p class="small">Started ${esc(s.started)}. Run the check again to see where you are now.</p>`;
     } else {
       const d = describe(s.plan[activeWk - 1]);
@@ -301,10 +333,16 @@
       </div>
       <div class="actions">
         ${wk <= total ? `<button type="button" class="${isDone ? "ghost" : "primary"}" id="toggleWeekBtn">${isDone ? `Undo Week ${activeWk}` : `Mark Week ${activeWk} done`}</button>` : ""}
+        ${wk <= total ? `<button type="button" class="ghost" id="rulesBtn">Copy rules for my chatbot</button>` : ""}
         <button type="button" class="ghost" id="curCalBtn">Calendar reminders (.ics)</button>
         ${canShare ? `<button type="button" class="ghost" id="curShareBtn">Share</button>` : ""}
         <button type="button" class="ghost" id="stopBtn">Clear plan</button>
       </div>`;
+    if (wk <= total) {
+      h += `<details class="small rules"><summary>See the chatbot rules before you copy them</summary>
+        <p>Paste these into your chatbot's custom instructions or project rules. Edit anything you like. They change each week, so replace them when the week changes. A chatbot cannot hold you to a limit. You and your people do that.</p>
+        <pre>${esc(taperRules(s.plan, activeWk))}</pre></details>`;
+    }
 
     box.innerHTML = h;
     box.hidden = false;
@@ -319,6 +357,7 @@
         showCurrent();
       };
     }
+    if ($("#rulesBtn")) $("#rulesBtn").onclick = () => copy(taperRules(s.plan, activeWk), $("#rulesBtn"));
     $("#curCalBtn").onclick = () => exportCalendar(s.plan, s.started, $("#curCalBtn"));
     if ($("#curShareBtn")) $("#curShareBtn").onclick = () => sharePlan(weeksToText(s.plan), $("#curShareBtn"));
     $("#stopBtn").onclick = () => { save({ started: null, plan: null, doneWeeks: [] }); showCurrent(); };
@@ -369,7 +408,7 @@
       const w = plan[i];
       if (!w || typeof w !== "object") return null;
       if (!Number.isInteger(w.week) || typeof w.action !== "string") return null;
-      if (!["setup", "small", "big"].includes(w.kind)) return null;
+      if (!["setup", "small", "big", "pair"].includes(w.kind)) return null;
       if (!Array.isArray(w.hours) || w.hours.length !== E.HABITS.length) return null;
       if (w.hours.some((v) => !Number.isFinite(Number(v)))) return null;
     }

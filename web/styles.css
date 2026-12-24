@@ -148,3 +148,6 @@ ol.weeks li.done .wk::before { content: "\2713  "; }
   .top button, .banner, form, details.why, details.data-tools, .actions, .foot a { display: none !important; }
   .card { box-shadow: none; border: 0; padding: 0; }
 }
+
+.rules pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px; border: 1px solid var(--line); font-size: 13px; }
+.install-help { margin-top: 12px; }

@@ -10,7 +10,7 @@ AI-Reliance Self-Check is packaged for Google Play as a **Trusted Web Activity (
   - `web/icon-512.png` (512×512)
   - `web/icon-maskable-512.png` (512×512 with Android adaptive icon safe-zone padding)
 - **Play Store feature graphic** (`play-store/feature-graphic-1024x500.png`) matching the website branding and palette.
-- **Offline service worker** ([`web/sw.js`](../web/sw.js)) with `arsc-v4` cache, OK-response guard, `privacy.html` caching, and in-app update banner.
+- **Offline service worker** ([`web/sw.js`](../web/sw.js)) with versioned cache, OK-response guard, `privacy.html` caching, and in-app update banner.
 - **Privacy Policy page** ([`web/privacy.html`](../web/privacy.html)) linked from the footer.
 - **Edge-to-edge mobile polish** (`viewport-fit=cover`, `env(safe-area-inset-*)`, 44px touch targets, `overscroll-behavior-y: contain`, offline banner).
 - **Zero-key native-feeling web features**:
@@ -28,7 +28,8 @@ GitHub project pages live at `jstork-csuglobal.github.io/AI-Reliance-Self-Check/
 
 1. Point a subdomain (for example `check.deeeznuuuts.com`) at GitHub Pages with a DNS `CNAME` record targeting `jstork-csuglobal.github.io`.
 2. In GitHub → **Settings → Pages → Custom domain**, enter `check.deeeznuuuts.com` and enable **Enforce HTTPS**.
-3. Update `ARSC_DEFAULT_SRC` in `wordpress/ai-reliance-self-check/ai-reliance-self-check.php` if you switch WordPress embeds to the custom domain.
+3. Before you switch, tell current users to export a backup. Saved plans belong to the old web address and do not follow the app to the new one.
+4. Update `ARSC_DEFAULT_SRC` in `wordpress/ai-reliance-self-check/ai-reliance-self-check.php` if you switch WordPress embeds to the custom domain.
 
 ### 2. Build the Android App Bundle (`.aab`) with Bubblewrap
 Ensure the generated Android project targets **Android 16 (API level 36)** or higher (required by Google Play for new apps and updates since August 31, 2026).
@@ -37,7 +38,9 @@ Ensure the generated Android project targets **Android 16 (API level 36)** or hi
 npm install -g @bubblewrap/cli
 mkdir -p twa-build && cd twa-build
 cp ../play-store/twa-manifest.template.json ./twa-manifest.json
-# Edit host / packageId if needed, then:
+# Edit host / packageId if needed. Create the signing key once:
+keytool -genkeypair -v -keystore android.keystore -alias arsc -keyalg RSA -keysize 2048 -validity 10000
+# Then:
 bubblewrap update
 bubblewrap build
 ```
@@ -48,7 +51,8 @@ bubblewrap build
 1. Upload your `.aab` to Google Play Console (Internal or Closed testing) with **Play App Signing** enabled.
 2. In Play Console → **Setup → App signing**, copy the **SHA-256 certificate fingerprint** (the *App signing key*, not just the upload key — or include both).
 3. Copy `play-store/assetlinks.json.template` to `web/.well-known/assetlinks.json`, replace the placeholder fingerprint, commit, and push to `main`.
-4. Verify it loads at `https://check.deeeznuuuts.com/.well-known/assetlinks.json` with `Content-Type: application/json` and HTTP 200.
+4. The deploy workflow uses `actions/upload-pages-artifact@v3`. Version 4 and later leave out dotfiles such as `.well-known/`, so check this file again if you upgrade it.
+5. Verify it loads at `https://check.deeeznuuuts.com/.well-known/assetlinks.json` with `Content-Type: application/json` and HTTP 200.
 
 ### 4. Google Play Console requirements
 - **Developer account:** One-time $25 registration fee.

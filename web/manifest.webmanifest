@@ -38,7 +38,7 @@
     {
       "name": "Take the self-check",
       "short_name": "Self-check",
-      "description": "Jump straight to the nine self-check questions.",
+      "description": "Jump straight to the self-check questions.",
       "url": "./#form",
       "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
