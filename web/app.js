@@ -302,7 +302,7 @@
     const canShare = typeof navigator.share === "function";
     const n = r.flags.length;
     let h = `<div class="card"><h2 id="resultsTitle" tabindex="-1">What the check found</h2>`;
-    h += n ? `<p>${n === 1 ? "One pattern" : `${["", "", "Two", "Three", "Four"][n]} patterns`} to watch. Each one has something to try.</p>`
+    h += n ? `<p>${n === 1 ? "One pattern to watch, with something to try." : `${["", "", "Two", "Three", "Four"][n]} patterns to watch. Each one has something to try.`}</p>`
       : `<p class="none">Nothing flagged. None of the rules matched your answers.</p>`;
     for (const f of r.flags) {
       const x = A.explainFlag(f, a);
