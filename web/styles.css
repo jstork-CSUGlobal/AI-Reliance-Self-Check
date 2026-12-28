@@ -130,6 +130,7 @@ button:focus-visible, .btn:focus-visible { outline: 3px solid var(--link); outli
 
 .flag { border-left: 4px solid #ff4d6a; background: var(--warn-bg); padding: 12px 14px; border-radius: 0; margin: 10px 0; }
 .flag h3 { margin: 0 0 4px; text-transform: capitalize; color: var(--ink); }
+#results .flag h3 { text-transform: none; }
 .flag p { margin: 4px 0; }
 .flag code, .facts code { font-size: 12.5px; background: rgba(0,0,0,.3); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
 .none { color: var(--ok); font-weight: 600; }
