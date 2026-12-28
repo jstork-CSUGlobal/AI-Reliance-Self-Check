@@ -1,5 +1,5 @@
 // Offline cache. Bump VERSION when any file below changes.
-const VERSION = "arsc-v7";
+const VERSION = "arsc-v8";
 const FILES = [
   "./",
   "index.html",
@@ -7,6 +7,7 @@ const FILES = [
   "terms.html",
   "styles.css",
   "engine.js",
+  "answers.js",
   "app.js",
   "tips.js",
   "config.js",

@@ -22,7 +22,7 @@ I had a case on file, too. In my working paper, a chatbot was told "Be friendly,
 
 **Sycophancy acceptance.** The bot says you're right and you stop checking. The fix is to make it argue the other side before you decide.
 
-**Over-reliance.** You use it for hours and take most answers as they come. The fix is to check one answer a day somewhere else.
+**Over-reliance.** You use it for hours, or you take nearly every answer as it comes. The fix is to check one answer a day somewhere else.
 
 **Isolation.** Your decisions go to a chatbot and hardly ever to a person. The fix is to pick one human and talk to them.
 
@@ -44,7 +44,7 @@ You set the target. It does not have to be zero.
 
 A chatbot that tells you to use chatbots less would be a good joke and a bad tool.
 
-This runs on six if-then rules and a search method from 1968. The same answers get the same plan every time. When it flags you, you can read the rule and decide it's wrong.
+This runs on nine if-then rules and a search method from 1968. The same answers get the same plan every time. When it flags you, you can read the rule and decide it's wrong.
 
 ## Why nothing leaves your device
 

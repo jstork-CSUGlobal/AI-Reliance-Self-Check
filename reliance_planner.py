@@ -109,7 +109,7 @@ RULES = [
     Rule("R2", [("accepts_unchecked", "high"), ("daily_hours", "high")],
          ("flagged", "over_reliance"),
          "you accept most answers unchecked and use chatbots 4 or more hours a day"),
-    Rule("R3", [("talks_to_people", "low"), ("uses", "decisions")],
+    Rule("R3", [("talks_to_people", "low"), ("decision_hours", "high")],
          ("flagged", "isolation"),
          "you bring daily decisions to a chatbot and rarely to a person"),
     Rule("R4", [("uses_late", "yes")],
@@ -122,6 +122,16 @@ RULES = [
     Rule("R6", [("flagged", "?p"), ("fixed_by", "?p", "?s")],
          ("needs", "?s"),
          "the plan must include the support step for each flagged pattern"),
+    # These catch strong signals that R2 and R3 miss when they need two answers.
+    Rule("R7", [("daily_hours", "very_high")],
+         ("flagged", "over_reliance"),
+         "you use chatbots 6 or more hours a day"),
+    Rule("R8", [("accepts_unchecked", "nearly_all")],
+         ("flagged", "over_reliance"),
+         "you accept 9 or more of 10 answers unchecked"),
+    Rule("R9", [("talks_to_people", "none"), ("uses", "decisions")],
+         ("flagged", "isolation"),
+         "you bring decisions to a chatbot and talked none over with a person"),
 ]
 
 
@@ -188,12 +198,20 @@ def answers_to_facts(answers):
     total_hours = sum(answers["current"][h] for h in HABITS) * BLOCK_HOURS
     if answers["unchecked"] >= 6:
         facts.add(("accepts_unchecked", "high"))
+    if answers["unchecked"] >= 9 and total_hours > 0:
+        facts.add(("accepts_unchecked", "nearly_all"))
     if answers["talks"] <= 2:
         facts.add(("talks_to_people", "low"))
+    if answers["talks"] == 0:
+        facts.add(("talks_to_people", "none"))
     if answers["agrees"]:
         facts.add(("bot_agrees", "often"))
     if total_hours >= 4:
         facts.add(("daily_hours", "high"))
+    if total_hours >= 6:
+        facts.add(("daily_hours", "very_high"))
+    if answers["current"]["decisions"] * BLOCK_HOURS >= 1:
+        facts.add(("decision_hours", "high"))
     if answers["current"]["late_night"] * BLOCK_HOURS >= 1:
         facts.add(("uses_late", "yes"))
     for h in HABITS:
