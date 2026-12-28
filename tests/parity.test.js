@@ -5,7 +5,7 @@ const path = require("path");
 const assert = require("assert");
 const E = require("../web/engine.js");
 
-// Defaults plus a seeded spread of random cases.
+// Defaults, a seeded spread of random cases, and people right at the rule cutoffs.
 let seed = 510;
 const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
 const pick = (xs) => xs[Math.floor(rand() * xs.length)];
@@ -20,6 +20,17 @@ for (let i = 0; i < 40; i++) {
     c.difficulty[h] = 1 + Math.floor(rand() * 3);
   }
   cases.push(c);
+}
+const spread = cases.length;
+// [homework, decisions, late night, unchecked, talks, agrees], each cutting only half an hour.
+for (const [hw, de, la, unchecked, talks, agrees] of [
+  [6, 6, 0.5, 5, 3, true], [6, 0, 0, 0, 5, false], [5.5, 0, 0, 5, 5, false],
+  [3.5, 0, 0, 10, 5, false], [0.5, 0, 0, 9, 5, false], [3.5, 0, 0, 8, 5, false], [0, 0, 0, 10, 5, false],
+  [0, 0.5, 0, 0, 2, false], [0, 1, 0, 0, 2, false], [0, 0.5, 0, 0, 0, false], [0, 0, 1, 0, 0, false],
+]) {
+  const current = { homework: hw, decisions: de, late_night: la };
+  const target = { homework: Math.max(0, hw - 0.5), decisions: de, late_night: la };
+  cases.push({ current, target, difficulty: { homework: 2, decisions: 2, late_night: 2 }, unchecked, talks, agrees });
 }
 
 const py = JSON.parse(execFileSync("python3", [path.join(__dirname, "python_reference.py")],
@@ -78,5 +89,5 @@ for (const now of [0.5, 1, 2, 3]) for (const diff of [1, 2, 3])
   }
 
 const d = E.run(E.DEFAULTS);
-console.log(`ok: ${cases.length} parity cases, support-only edge case, ${planned} plan-shape cases. Defaults: ${d.plan.weeks.length} weeks, ` +
+console.log(`ok: ${spread} parity cases, ${cases.length - spread} cutoff cases, support-only edge case, ${planned} plan-shape cases. Defaults: ${d.plan.weeks.length} weeks, ` +
   `cost ${d.plan.cost}, A* ${d.plan.expanded} vs UCS ${d.uniform.expanded} expanded.`);

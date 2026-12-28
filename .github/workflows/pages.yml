@@ -22,6 +22,8 @@ jobs:
         run: node tests/parity.test.js
       - name: Run training tests
         run: node --test tests/trainers.test.js
+      - name: Run form and results tests
+        run: node --test tests/answers.test.js
       - name: Check web JavaScript syntax
         run: |
           for f in web/*.js web/train/*.js; do

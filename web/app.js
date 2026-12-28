@@ -2,6 +2,7 @@
 (function () {
   "use strict";
   const E = window.RelianceEngine;
+  const A = window.ARSCAnswers;
   const CFG = window.ARSC_CONFIG || {};
   const STORE = "arsc.v1";
   const $ = (s) => document.querySelector(s);
@@ -31,66 +32,125 @@
 
   // ------------------------------------------------------------------- form
   const DIFF = ["", "Easy", "Medium", "Hard"];
-  function buildHabits() {
-    const box = $("#habits");
-    box.innerHTML = E.HABITS.map((h) => `
-      <div class="habit" data-h="${h}">
-        <h3>${esc(E.HABIT_NAMES[h])}</h3>
-        <label class="q"><span>Hours a day now</span>
-          <span class="range"><input type="range" id="${h}-now" min="0" max="6" step="0.5"><output></output></span></label>
-        <label class="q"><span>Hours a day you want</span>
-          <span class="range"><input type="range" id="${h}-goal" min="0" max="6" step="0.5"><output></output></span></label>
-        <fieldset class="q"><legend>How hard is it to cut?</legend><div class="seg">
-          ${[1, 2, 3].map((d) => `<label><input type="radio" name="${h}-diff" value="${d}"><span>${DIFF[d]}</span></label>`).join("")}
-        </div></fieldset>
-      </div>`).join("");
-    box.addEventListener("input", (ev) => {
-      const t = ev.target;
-      if (t.id && t.id.endsWith("-now")) {
-        const goal = $(`#${t.id.replace("-now", "-goal")}`);
-        goal.max = t.value;
-        if (+goal.value > +t.value) goal.value = t.value;
-      }
-      syncOutputs();
-    });
-  }
-  function syncOutputs() {
-    document.querySelectorAll(".range").forEach((r) => {
-      const i = r.querySelector("input"), o = r.querySelector("output");
-      o.textContent = i.id === "unchecked" ? `${i.value} of 10` : fmtH(+i.value);
-    });
-  }
-  const setRadio = (name, v) => { const el = document.querySelector(`input[name="${name}"][value="${v}"]`); if (el) el.checked = true; };
-  const getRadio = (name) => { const el = document.querySelector(`input[name="${name}"]:checked`); return el ? el.value : null; };
+  const MAX_HOURS = E.MAX_BLOCKS * E.BLOCK_HOURS;
+  const hourOptions = (max) => `<option value="">Choose</option>` +
+    Array.from({ length: max / E.BLOCK_HOURS + 1 }, (_, i) => i * E.BLOCK_HOURS)
+      .map((v) => `<option value="${v}">${v === 0 ? "None" : v === 1 ? "1 hour" : `${v} hours`}</option>`).join("");
+  const seg = (name, opts) => opts.map(([v, t]) => `<label><input type="radio" name="${name}" value="${v}"><span>${t}</span></label>`).join("");
 
+  function buildForm() {
+    $("#habits").innerHTML = E.HABITS.map((h) => `
+      <div class="habit" role="group" aria-labelledby="${h}-name">
+        <h3 id="${h}-name">${esc(E.HABIT_NAMES[h])}</h3>
+        <div class="q" data-q="${h}-now"><label for="${h}-now">Hours a day now</label>
+          <select id="${h}-now">${hourOptions(MAX_HOURS)}</select></div>
+        <div id="${h}-more">
+          <div class="q" data-q="${h}-goal"><label for="${h}-goal">Hours a day you want</label>
+            <select id="${h}-goal">${hourOptions(MAX_HOURS)}</select></div>
+          <fieldset class="q" data-q="${h}-diff"><legend>How hard is it to cut?</legend>
+            <div class="seg">${seg(`${h}-diff`, [1, 2, 3].map((d) => [d, DIFF[d]]))}</div></fieldset>
+        </div>
+      </div>`).join("");
+    $("#tens").innerHTML = seg("unchecked", Array.from({ length: 11 }, (_, i) => [i, i]));
+    const onAnswer = (ev) => {
+      for (const h of E.HABITS) if (ev.target.id === `${h}-now`) syncHabit(h);
+      const q = ev.target.closest("[data-q]");
+      if (q) setError(q, "");
+      $("#formMsg").textContent = "";
+    };
+    $("#form").addEventListener("input", onAnswer);
+    $("#form").addEventListener("change", onAnswer);
+  }
+
+  /** Offer only goals up to the hours now. A goal that no longer fits goes blank. */
+  function syncHabit(h) {
+    const now = $(`#${h}-now`).value, goal = $(`#${h}-goal`), had = goal.value;
+    goal.innerHTML = hourOptions(now === "" ? MAX_HOURS : +now);
+    goal.value = now !== "" && had !== "" && +had > +now ? "" : had;
+    $(`#${h}-more`).hidden = now !== "" && +now === 0;
+  }
+
+  function setError(q, message) {
+    let p = q.querySelector(".q-err");
+    if (!p && message) {
+      p = document.createElement("p");
+      p.className = "q-err err small";
+      p.id = `${q.dataset.q}-err`;
+      q.appendChild(p);
+    }
+    if (p) p.textContent = message;
+    q.querySelectorAll("input, select").forEach((el) => {
+      if (message) { el.setAttribute("aria-invalid", "true"); el.setAttribute("aria-describedby", p.id); }
+      else { el.removeAttribute("aria-invalid"); el.removeAttribute("aria-describedby"); }
+    });
+  }
+  const clearErrors = () => {
+    document.querySelectorAll("#form [data-q]").forEach((q) => setError(q, ""));
+    $("#formMsg").textContent = "";
+  };
+
+  const RADIOS = E.HABITS.map((h) => `${h}-diff`).concat("unchecked", "agrees", "persona");
+  const getRadio = (name) => { const el = document.querySelector(`input[name="${name}"]:checked`); return el ? el.value : null; };
+  const setRadio = (name, v) => document.querySelectorAll(`input[name="${name}"]`).forEach((el) => { el.checked = el.value === String(v); });
+
+  /** Put saved answers in the form. With no answers, every question starts blank. */
   function fill(a) {
     for (const h of E.HABITS) {
-      const now = $(`#${h}-now`), goal = $(`#${h}-goal`);
-      now.value = a.current[h];
-      goal.max = a.current[h];
-      goal.value = Math.min(a.target[h], a.current[h]);
-      setRadio(`${h}-diff`, a.difficulty[h]);
+      $(`#${h}-now`).value = a ? String(a.current[h]) : "";
+      syncHabit(h);
+      const none = a && a.current[h] === 0;
+      $(`#${h}-goal`).value = a && !none ? String(Math.min(a.target[h], a.current[h])) : "";
+      setRadio(`${h}-diff`, a && !none ? a.difficulty[h] : null);
     }
-    $("#unchecked").value = a.unchecked;
-    $("#talks").value = a.talks;
-    setRadio("agrees", a.agrees ? "y" : "n");
-    setRadio("persona", a.persona || "u");
-    syncOutputs();
+    setRadio("unchecked", a ? a.unchecked : null);
+    $("#talks").value = a ? a.talks : "";
+    setRadio("agrees", a ? (a.agrees ? "y" : "n") : null);
+    setRadio("persona", a ? a.persona : null);
+    clearErrors();
   }
-  function read() {
-    const a = { current: {}, target: {}, difficulty: {} };
-    for (const h of E.HABITS) {
-      a.current[h] = +$(`#${h}-now`).value;
-      a.target[h] = Math.min(+$(`#${h}-goal`).value, a.current[h]);
-      a.difficulty[h] = +(getRadio(`${h}-diff`) || 2);
-    }
-    a.unchecked = +$("#unchecked").value;
-    const t = parseInt($("#talks").value, 10);
-    a.talks = Number.isFinite(t) ? Math.max(0, Math.min(50, t)) : 0;
-    a.agrees = getRadio("agrees") === "y";
-    a.persona = getRadio("persona") || "u";
-    return a;
+  function rawForm() {
+    const raw = { talks: $("#talks").value };
+    // A number box hides what it can't read, so "abc" would look blank. Both get the same message.
+    for (const h of E.HABITS) for (const k of ["now", "goal"]) raw[`${h}-${k}`] = $(`#${h}-${k}`).value;
+    for (const name of RADIOS) raw[name] = getRadio(name);
+    return raw;
   }
+  function showMissing(missing) {
+    clearErrors();
+    const at = (id) => document.querySelector(`#form [data-q="${id}"]`);
+    missing.forEach((m) => setError(at(m.id), m.message));
+    $("#formMsg").textContent = missing.length === 1 ? "1 question still needs an answer." : `${missing.length} questions still need an answer.`;
+    const first = at(missing[0].id);
+    first.querySelector("input, select").focus({ preventScroll: true });
+    first.scrollIntoView({ block: "center" });
+  }
+
+  // ------------------------------------------------------- ask before erasing
+  /**
+   * Ask in place, right under the button that was pressed. (A pop-up would open
+   * off screen in the tall WordPress frame, and browsers block confirm() there.)
+   */
+  function askFirst(anchor, { title, text, yes, no }, onYes) {
+    const old = document.querySelector(".confirm");
+    if (old) old.remove();
+    const back = document.activeElement;
+    const box = document.createElement("div");
+    box.className = "confirm";
+    box.setAttribute("role", "alertdialog");
+    box.setAttribute("aria-labelledby", "confirmTitle");
+    box.setAttribute("aria-describedby", "confirmText");
+    box.innerHTML = `<p id="confirmTitle"><strong>${esc(title)}</strong></p><p id="confirmText">${esc(text)}</p>
+      <div class="actions"><button type="button" class="ghost" data-a="no">${esc(no)}</button><button type="button" class="ghost danger" data-a="yes">${esc(yes)}</button></div>`;
+    const close = () => { box.remove(); if (back && back.isConnected) back.focus(); };
+    box.querySelector('[data-a="no"]').onclick = close;
+    box.querySelector('[data-a="yes"]').onclick = () => { box.remove(); onYes(); };
+    box.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { ev.stopPropagation(); close(); } });
+    anchor.after(box);
+    box.querySelector('[data-a="no"]').focus({ preventScroll: true });
+    box.scrollIntoView({ block: "nearest" });
+  }
+  const checkedOff = (s) => `${sanitizeDone(s.doneWeeks, s.plan.length).length} of ${s.plan.length} weeks checked off`;
+  const hasPlan = (s) => Boolean(s.started && Array.isArray(s.plan) && s.plan.length);
 
   // ------------------------------------------------------- helpers / export
   function describe(w) {
@@ -102,6 +162,7 @@
     if (w.kind === "setup") return { lead: "Set up:", text: name };
     return { lead: w.kind === "big" ? "Cut 1 hour a day:" : "Cut 30 minutes a day:", text: name };
   }
+  const listText = (xs) => (xs.length < 3 ? xs.join(" and ") : `${xs.slice(0, -1).join(", ")}, and ${xs[xs.length - 1]}`);
   const levelsText = (hours) => E.HABITS.map((h, i) => `${E.HABIT_NAMES[h]} ${fmtH(hours[i])}`).join(" · ");
 
   function weeksToText(weeks) {
@@ -239,17 +300,24 @@
   function render(r, a) {
     const out = $("#results");
     const canShare = typeof navigator.share === "function";
-    let h = `<div class="card"><h2>What the check found</h2>`;
-    if (!r.flags.length) h += `<p class="none">No reliance patterns were flagged.</p>`;
+    const n = r.flags.length;
+    let h = `<div class="card"><h2 id="resultsTitle" tabindex="-1">What the check found</h2>`;
+    h += n ? `<p>${n === 1 ? "One pattern" : `${["", "", "Two", "Three", "Four"][n]} patterns`} to watch. Each one has something to try.</p>`
+      : `<p class="none">Nothing flagged. None of the rules matched your answers.</p>`;
     for (const f of r.flags) {
-      h += `<div class="flag"><h3>${esc(f.label)}</h3>
-        <p>Rule ${esc(f.rule)} fired because ${esc(f.reason)}.</p>
-        <p class="small facts">Facts used: ${f.used.map((u) => `<code>${esc(u.join(" "))}</code>`).join(" ")}</p>
-        ${TRAINERS[f.pattern] ? `<p><a href="train/index.html#${TRAINERS[f.pattern][0]}">Practice: ${TRAINERS[f.pattern][1]}</a></p>` : ""}</div>`;
+      const x = A.explainFlag(f, a);
+      h += `<div class="flag"><h3>${esc(x.title)}</h3>
+        <p>${esc(x.why)}</p>
+        <p><strong>Try this:</strong> ${esc(x.fix)}</p>
+        ${TRAINERS[f.pattern] ? `<p><a href="train/index.html#${TRAINERS[f.pattern][0]}">Practice: ${TRAINERS[f.pattern][1]}</a></p>` : ""}
+        <details class="small facts"><summary>See the rule</summary>
+          <p>This pattern is called ${esc(f.label)}. Rule ${esc(f.rule)} flagged it because ${esc(f.reason)}.</p>
+          <p>Facts used: ${f.used.map((u) => `<code>${esc(u.join(" "))}</code>`).join(" ")}</p>
+          <p>I picked the cutoff. If it doesn't fit you, you can decide it's wrong.</p></details></div>`;
     }
-    if (r.atRisk.length) {
-      h += `<h3>Habits at risk</h3><ul>` + r.atRisk.map((x) =>
-        `<li><strong>${esc(x.name)}</strong>: tied to ${esc(x.patterns.map((p) => p.replace(/_/g, " ")).join(", "))}. Harder to cut, so big cuts wait until its support steps are in place.</li>`).join("") + `</ul>`;
+    if (r.atRisk.length && r.plan) {
+      h += `<h3>Where the plan goes slower</h3>
+        <p>${esc(listText(r.atRisk.map((x) => x.name)))}. ${r.atRisk.length === 1 ? "This habit feeds" : "These habits feed"} what was flagged, so big cuts wait until you have support in place.</p>`;
     }
     if (a.persona !== "n") {
       h += `<div class="advice"><strong>${a.persona === "y" ? "You use saved instructions or memory." : "You are not sure whether saved instructions or memory are on."}</strong>
@@ -265,14 +333,15 @@
           <div class="stat"><b>${fmtH(r.current.reduce((s, b) => s + b, 0) * E.BLOCK_HOURS)}</b><span>a day now</span></div>
           <div class="stat"><b>${fmtH(r.target.reduce((s, b) => s + b, 0) * E.BLOCK_HOURS)}</b><span>a day at the end</span></div>
         </div>
-        <p class="small">Each week works on one habit. Some weeks add a support step and a small cut together. Big cuts on an at-risk habit wait until its support steps are in place.</p>
+        <p class="small">Each week works on one habit. Some weeks add a support step and a small cut together.</p>
         <ol class="weeks" id="weeks">` + p.weeks.map((w) => {
           const d = describe(w);
           return `<li class="${w.kind}" data-week="${w.week}"><span class="wk">Week ${w.week}</span>
             <span class="act"><strong>${esc(d.lead)}</strong> ${esc(d.text)}</span>
             <span class="lvl">${esc(levelsText(w.hours))}</span></li>`;
         }).join("") + `</ol>
-        <div class="actions">
+        ${navigator.standalone === false ? `<p class="small">On an iPhone or iPad? <a href="#install">Add this to your Home Screen</a> before you start, or the plan may not carry over.</p>` : ""}
+        <div class="actions" id="planActions">
           <button type="button" class="primary" id="startBtn">Start this plan today</button>
           <button type="button" class="ghost" id="calBtn">Calendar reminders (.ics)</button>
           ${canShare ? `<button type="button" class="ghost" id="shareBtn">Share plan</button>` : ""}
@@ -283,21 +352,32 @@
           <p>An expert system turned your answers into facts and fired if-then rules until nothing new appeared. A planner then treated each week as an action with rules about when it is allowed. A* search found the lowest-cost plan (cost ${p.cost}). It checked ${p.expanded} possible points along the way (states) to find it. A search with no hints checked ${r.uniform ? r.uniform.expanded : "?"} to reach the same cost.</p>
         </details></div>`;
     } else {
-      h += `<div class="card"><p class="none">You are already at your target and nothing was flagged. No plan needed.</p></div>`;
+      h += `<div class="card"><p class="none">You are already at your target. No plan needed.</p></div>`;
     }
     out.innerHTML = h;
     out.hidden = false;
 
     if (r.plan) {
       const txt = weeksToText(r.plan.weeks);
-      $("#startBtn").onclick = () => {
+      const start = () => {
+        $("#planMsg").textContent = "";
         save({ started: todayISO(), plan: r.plan.weeks, answers: a, doneWeeks: [] });
         persistStorage();
         showCurrent();
         $("#current").scrollIntoView({ behavior: "smooth", block: "start" });
       };
+      $("#startBtn").onclick = () => {
+        const s = load();
+        if (!hasPlan(s) || planOver(s)) return start();
+        askFirst($("#planActions"), {
+          title: "Replace the plan you are on?",
+          text: `You started it on ${s.started} and have ${checkedOff(s)}. The new plan starts at week 1.`,
+          yes: "Replace it", no: "Keep my plan",
+        }, start);
+      };
       $("#calBtn").onclick = () => exportCalendar(r.plan.weeks, todayISO(), $("#calBtn"));
       if ($("#shareBtn")) $("#shareBtn").onclick = () => sharePlan(txt, $("#shareBtn"));
+      out.querySelectorAll('a[href="#install"]').forEach((el) => { el.onclick = () => { $("#install").open = true; }; });
       $("#copyBtn").onclick = () => copy(txt, $("#copyBtn"));
       $("#printBtn").onclick = () => window.print();
     }
@@ -309,23 +389,25 @@
     return Array.from(new Set(raw.filter((n) => Number.isInteger(n) && n >= 1 && n <= maxLen))).sort((a, b) => a - b);
   }
 
+  const weekNow = (s) => Math.max(1, Math.floor((Date.parse(todayISO()) - Date.parse(s.started)) / 86400000 / 7) + 1);
+  const planOver = (s) => weekNow(s) > s.plan.length || sanitizeDone(s.doneWeeks, s.plan.length).length === s.plan.length;
+
   function showCurrent() {
     const s = load(), box = $("#current");
     document.querySelectorAll("#weeks li").forEach((li) => li.classList.remove("now", "done"));
-    if (!s.started || !Array.isArray(s.plan) || !s.plan.length) { box.hidden = true; return; }
+    if (!hasPlan(s)) { box.hidden = true; return; }
 
     const total = s.plan.length;
     const done = sanitizeDone(s.doneWeeks, total);
     const doneSet = new Set(done);
     const pct = Math.round((done.length / total) * 100);
-    const days = Math.floor((Date.parse(todayISO()) - Date.parse(s.started)) / 86400000);
-    const wk = Math.max(1, Math.floor(days / 7) + 1);
+    const wk = weekNow(s);
     const activeWk = Math.min(wk, total);
     const isDone = doneSet.has(activeWk);
     const canShare = typeof navigator.share === "function";
 
     let h;
-    if (wk > total || done.length === total) {
+    if (planOver(s)) {
       h = `<p class="eyebrow">${done.length === total ? "All weeks checked off" : "Plan finished"}</p>
         <h2>${done.length} of ${total} weeks checked off</h2>
         <p class="small">Started ${esc(s.started)}. Run the check again to see where you are now.</p>`;
@@ -339,7 +421,7 @@
         <div class="progress"><div class="progress-bar" style="width:${pct}%"></div></div>
         <span class="small">${done.length} of ${total} checked off (${pct}%)</span>
       </div>
-      <div class="actions">
+      <div class="actions" id="curActions">
         ${wk <= total ? `<button type="button" class="${isDone ? "ghost" : "primary"}" id="toggleWeekBtn">${isDone ? `Undo Week ${activeWk}` : `Mark Week ${activeWk} done`}</button>` : ""}
         ${wk <= total ? `<button type="button" class="ghost" id="rulesBtn">Copy rules for my chatbot</button>` : ""}
         <button type="button" class="ghost" id="curCalBtn">Calendar reminders (.ics)</button>
@@ -368,7 +450,16 @@
     if ($("#rulesBtn")) $("#rulesBtn").onclick = () => copy(taperRules(s.plan, activeWk), $("#rulesBtn"));
     $("#curCalBtn").onclick = () => exportCalendar(s.plan, s.started, $("#curCalBtn"));
     if ($("#curShareBtn")) $("#curShareBtn").onclick = () => sharePlan(weeksToText(s.plan), $("#curShareBtn"));
-    $("#stopBtn").onclick = () => { save({ started: null, plan: null, doneWeeks: [] }); showCurrent(); };
+    $("#stopBtn").onclick = () => askFirst($("#curActions"), {
+      title: "Clear this plan?",
+      text: `You have ${checkedOff(s)}. Clearing removes the plan and those check marks. Your answers stay.`,
+      yes: "Clear it", no: "Keep my plan",
+    }, () => {
+      save({ started: null, plan: null, doneWeeks: [] });
+      showCurrent();
+      $("#planMsg").textContent = "Plan cleared.";
+      $("#formTitle").focus();
+    });
 
     document.querySelectorAll("#weeks li").forEach((li) => {
       const n = Number(li.dataset.week);
@@ -406,7 +497,7 @@
     out.unchecked = u;
     out.talks = tk;
     out.agrees = Boolean(a.agrees);
-    out.persona = ["y", "n", "u"].includes(a.persona) ? a.persona : "u";
+    if (["y", "n", "u"].includes(a.persona)) out.persona = a.persona;
     return out;
   }
 
@@ -459,23 +550,41 @@
             next.doneWeeks = sanitizeDone(raw.doneWeeks, vp.length);
           }
           if (!Object.keys(next).length) throw new Error("empty");
-          save(next);
-          if (next.lastAnswers) fill(next.lastAnswers);
-          showCurrent();
-          setDataMsg("Backup restored on this device.");
+          const restore = () => {
+            save(next);
+            if (next.lastAnswers) { fill(next.lastAnswers); $("#results").hidden = true; }
+            showCurrent();
+            setDataMsg("Backup restored on this device.");
+          };
+          const s = load();
+          const lost = [];
+          if (next.lastAnswers && s.lastAnswers) lost.push("your saved answers");
+          if (next.plan && hasPlan(s)) lost.push(`your current plan (${checkedOff(s)})`);
+          if (!lost.length) return restore();
+          setDataMsg("");
+          askFirst($("#dataActions"), {
+            title: "Replace what is on this device?",
+            text: `This backup will replace ${lost.join(" and ")}.`,
+            yes: "Replace it", no: "Keep what I have",
+          }, restore);
         } catch (e) {
           setDataMsg("Could not read that backup file. Pick a JSON file exported by this app.", true);
         }
       };
       reader.readAsText(file);
     };
-    $("#wipeBtn").onclick = () => {
+    $("#wipeBtn").onclick = () => askFirst($("#dataActions"), {
+      title: "Clear everything on this device?",
+      text: "This removes your answers, your plan, and your training scores. You can't undo it. A backup keeps your answers and plan, but not your training scores.",
+      yes: "Clear everything", no: "Keep my data",
+    }, () => {
       clearAll();
-      fill(Object.assign({ persona: "u" }, E.DEFAULTS));
+      fill(null);
       $("#results").hidden = true;
       showCurrent();
       setDataMsg("All saved data cleared from this device.");
-    };
+      $("#wipeBtn").focus();
+    });
   }
 
   // ------------------------------------------------------------- audio slot
@@ -512,7 +621,7 @@
     let deferred = null;
     window.addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault(); deferred = e;
-      const b = $("#installBtn"); b.hidden = false;
+      const b = $("#installBtn"); b.hidden = false; $("#install").open = true;
       b.onclick = async () => { b.hidden = true; deferred.prompt(); deferred = null; };
     });
     if ("serviceWorker" in navigator && location.protocol === "https:" && !embedded) {
@@ -542,20 +651,36 @@
 
   // ------------------------------------------------------------------- init
   function init() {
-    buildHabits();
+    buildForm();
     const s = load();
-    fill(s.lastAnswers || Object.assign({ persona: "u" }, E.DEFAULTS));
+    fill(validateAnswers(s.lastAnswers));
     if (s.started && Array.isArray(s.plan) && s.plan.length) persistStorage();
-    $("#form").addEventListener("input", syncOutputs);
     $("#form").addEventListener("submit", (ev) => {
       ev.preventDefault();
-      const a = read();
+      const { answers: a, missing } = A.readForm(rawForm());
+      if (missing.length) { $("#results").hidden = true; showMissing(missing); return; }
+      clearErrors();
       save({ lastAnswers: a });
       render(E.run(a), a);
       showCurrent();
+      $("#resultsTitle").focus({ preventScroll: true });
       $("#results").scrollIntoView({ behavior: "smooth", block: "start" });
     });
-    $("#resetBtn").onclick = () => { fill(Object.assign({ persona: "u" }, E.DEFAULTS)); $("#results").hidden = true; };
+    $("#resetBtn").onclick = () => {
+      const clear = () => {
+        save({ lastAnswers: null });
+        fill(null);
+        $("#results").hidden = true;
+        $("#formTitle").focus();
+      };
+      const raw = rawForm();
+      if (Object.values(raw).every((v) => v === null || v === "")) return clear();
+      askFirst($("#formActions"), {
+        title: "Clear your answers?",
+        text: hasPlan(load()) ? "Every question goes back to blank. Your plan stays." : "Every question goes back to blank.",
+        yes: "Clear them", no: "Keep my answers",
+      }, clear);
+    };
     setupDataTools();
     setupAudio();
     setupEmbed();

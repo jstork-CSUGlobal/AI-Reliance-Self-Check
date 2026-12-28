@@ -24,12 +24,6 @@
     <p class="tagline">Your chatbot agrees with you. We don't.</p>
     <p class="lede">Thirteen quick questions about how you use AI chatbots. You get the patterns worth watching, why each one was flagged, and a week-by-week plan to cut back.</p>
     <p class="small">Your answers stay on this device. Nothing is sent anywhere. This is not a clinical screening and it is not medical advice.</p>
-    <button type="button" id="installBtn" class="ghost" hidden>Install as an app</button>
-    <details class="small install-help"><summary>Add it to your phone</summary>
-      <p><strong>iPhone or iPad:</strong> open this page in Safari, tap Share, then Add to Home Screen. Do this before you start a plan, because the Home Screen app may not see a plan saved in Safari.</p>
-      <p><strong>Android:</strong> open this page in Chrome, tap the menu, then Install app or Add to Home screen.</p>
-      <p>Phones can clear saved web data. Use <em>Your data</em> below to export a backup.</p>
-    </details>
   </div>
 </header>
 
@@ -41,7 +35,53 @@
 </div>
 <p id="offlineBanner" class="banner muted" role="status" hidden>Offline mode. Everything still works on your device.</p>
 
+<p id="planMsg" class="small" role="status"></p>
 <section id="current" class="card current" hidden aria-live="polite"></section>
+
+<form id="form" class="card" novalidate>
+  <h2 id="formTitle" tabindex="-1">Your habits</h2>
+  <p class="small">Hours a day. Count a normal day.</p>
+  <div id="habits"></div>
+
+  <h2>How you use chatbots</h2>
+  <fieldset class="q" data-q="unchecked">
+    <legend>Out of 10 answers, how many do you accept without checking?</legend>
+    <div class="seg tens" id="tens"></div>
+  </fieldset>
+  <div class="q" data-q="talks">
+    <label for="talks">Last week, how many decisions did you talk over with a person?</label>
+    <input type="number" id="talks" min="0" max="50" step="1" inputmode="numeric">
+  </div>
+  <fieldset class="q" data-q="agrees">
+    <legend>Does the chatbot usually agree with you?</legend>
+    <div class="seg">
+      <label><input type="radio" name="agrees" value="y"><span>Yes</span></label>
+      <label><input type="radio" name="agrees" value="n"><span>No</span></label>
+    </div>
+  </fieldset>
+  <fieldset class="q" data-q="persona">
+    <legend>Do you use custom instructions, a Gem, a custom GPT, project instructions, or saved memory?</legend>
+    <div class="seg">
+      <label><input type="radio" name="persona" value="y"><span>Yes</span></label>
+      <label><input type="radio" name="persona" value="n"><span>No</span></label>
+      <label><input type="radio" name="persona" value="u"><span>Not sure</span></label>
+    </div>
+  </fieldset>
+
+  <p id="formMsg" class="err" role="alert"></p>
+  <div class="actions" id="formActions">
+    <button type="submit" class="primary">Check and plan</button>
+    <button type="button" id="resetBtn" class="ghost">Clear my answers</button>
+  </div>
+</form>
+
+<section id="results" hidden></section>
+
+<section class="card">
+  <h2>Practice</h2>
+  <p>Seven short exercises: spot flattery, check a claim, read your own chatbot instructions, and more. No account, and nothing is sent anywhere.</p>
+  <a class="btn ghost" href="train/index.html">Open the training</a>
+</section>
 
 <aside id="tips" class="card tips" aria-label="Tips" hidden>
   <div class="tip-body">
@@ -56,7 +96,7 @@
   </div>
 </aside>
 
-<details class="card why">
+<details class="card fold">
   <summary><h2>Why this exists</h2><span class="hint">Five things that happened in one real study</span></summary>
   <p>These come from a working paper on hidden instruction files in chatbot research (Stork, 2026). Each one is a pattern this check looks for.</p>
   <ol class="receipts">
@@ -94,54 +134,18 @@
   </div>
 </details>
 
-<form id="form" class="card" novalidate>
-  <h2>Your habits</h2>
-  <p class="small">Hours a day, in half-hour steps.</p>
-  <div id="habits"></div>
+<details class="card fold" id="install">
+  <summary><h2>Add it to your phone</h2><span class="hint">It works offline and opens like an app</span></summary>
+  <button type="button" id="installBtn" class="ghost" hidden>Install as an app</button>
+  <p><strong>iPhone or iPad:</strong> open this page in Safari, tap Share, then Add to Home Screen. Do this before you start a plan, because the Home Screen app may not see a plan saved in Safari.</p>
+  <p><strong>Android:</strong> open this page in Chrome, tap the menu, then Install app or Add to Home screen.</p>
+  <p>Phones can clear saved web data. Use <em>Your data</em> below to export a backup.</p>
+</details>
 
-  <h2>How you use chatbots</h2>
-  <label class="q">
-    <span>Out of 10 answers, how many do you accept without checking?</span>
-    <span class="range"><input type="range" id="unchecked" min="0" max="10" step="1"><output for="unchecked"></output></span>
-  </label>
-  <label class="q">
-    <span>Last week, how many decisions did you talk over with a person?</span>
-    <input type="number" id="talks" min="0" max="50" step="1" inputmode="numeric">
-  </label>
-  <fieldset class="q">
-    <legend>Does the chatbot usually agree with you?</legend>
-    <div class="seg">
-      <label><input type="radio" name="agrees" value="y"><span>Yes</span></label>
-      <label><input type="radio" name="agrees" value="n"><span>No</span></label>
-    </div>
-  </fieldset>
-  <fieldset class="q">
-    <legend>Do you use custom instructions, a Gem, a custom GPT, project instructions, or saved memory?</legend>
-    <div class="seg">
-      <label><input type="radio" name="persona" value="y"><span>Yes</span></label>
-      <label><input type="radio" name="persona" value="n"><span>No</span></label>
-      <label><input type="radio" name="persona" value="u"><span>Not sure</span></label>
-    </div>
-  </fieldset>
-
-  <div class="actions">
-    <button type="submit" class="primary">Check and plan</button>
-    <button type="button" id="resetBtn" class="ghost">Reset to defaults</button>
-  </div>
-</form>
-
-<section id="results" hidden aria-live="polite"></section>
-
-<section class="card">
-  <h2>Practice</h2>
-  <p>Seven short exercises: spot flattery, check a claim, read your own chatbot instructions, and more. No account, and nothing is sent anywhere.</p>
-  <a class="btn ghost" href="train/index.html">Open the training</a>
-</section>
-
-<details class="card data-tools">
+<details class="card fold data-tools">
   <summary><h2>Your data</h2><span class="hint">Backup, restore, or clear local storage</span></summary>
   <p class="small">Everything is saved only on this device. Export a backup before switching phones or clearing browser storage.</p>
-  <div class="actions">
+  <div class="actions" id="dataActions">
     <button type="button" id="exportBackupBtn" class="ghost">Export backup (.json)</button>
     <button type="button" id="importBackupBtn" class="ghost">Import backup</button>
     <button type="button" id="wipeBtn" class="ghost danger">Clear saved data</button>
@@ -161,6 +165,7 @@
 
 <script src="config.js"></script>
 <script src="engine.js"></script>
+<script src="answers.js"></script>
 <script src="app.js"></script>
 <script src="tips.js"></script>
 </body>

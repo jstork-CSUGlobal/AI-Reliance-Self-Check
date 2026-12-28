@@ -65,7 +65,7 @@
     rule("R2", [["accepts_unchecked", "high"], ["daily_hours", "high"]],
       ["flagged", "over_reliance"],
       "you accept most answers unchecked and use chatbots 4 or more hours a day"),
-    rule("R3", [["talks_to_people", "low"], ["uses", "decisions"]],
+    rule("R3", [["talks_to_people", "low"], ["decision_hours", "high"]],
       ["flagged", "isolation"],
       "you bring daily decisions to a chatbot and rarely to a person"),
     rule("R4", [["uses_late", "yes"]],
@@ -77,6 +77,16 @@
     rule("R6", [["flagged", "?p"], ["fixed_by", "?p", "?s"]],
       ["needs", "?s"],
       "the plan must include the support step for each flagged pattern"),
+    // These catch strong signals that R2 and R3 miss when they need two answers.
+    rule("R7", [["daily_hours", "very_high"]],
+      ["flagged", "over_reliance"],
+      "you use chatbots 6 or more hours a day"),
+    rule("R8", [["accepts_unchecked", "nearly_all"]],
+      ["flagged", "over_reliance"],
+      "you accept 9 or more of 10 answers unchecked"),
+    rule("R9", [["talks_to_people", "none"], ["uses", "decisions"]],
+      ["flagged", "isolation"],
+      "you bring decisions to a chatbot and talked none over with a person"),
   ];
 
   const key = (fact) => fact.join("\u0001");
@@ -133,9 +143,13 @@
     const facts = STATIC_FACTS.map((f) => f.slice());
     const total = HABITS.reduce((s, h) => s + a.current[h], 0) * BLOCK_HOURS;
     if (a.unchecked >= 6) facts.push(["accepts_unchecked", "high"]);
+    if (a.unchecked >= 9 && total > 0) facts.push(["accepts_unchecked", "nearly_all"]);
     if (a.talks <= 2) facts.push(["talks_to_people", "low"]);
+    if (a.talks === 0) facts.push(["talks_to_people", "none"]);
     if (a.agrees) facts.push(["bot_agrees", "often"]);
     if (total >= 4) facts.push(["daily_hours", "high"]);
+    if (total >= 6) facts.push(["daily_hours", "very_high"]);
+    if (a.current.decisions * BLOCK_HOURS >= 1) facts.push(["decision_hours", "high"]);
     if (a.current.late_night * BLOCK_HOURS >= 1) facts.push(["uses_late", "yes"]);
     for (const h of HABITS) if (a.current[h] > 0) facts.push(["uses", h]);
     return facts;
@@ -356,6 +370,6 @@
 
   return {
     HABITS, HABIT_NAMES, SUPPORT_STEPS, DEFAULTS, BLOCK_HOURS, MAX_BLOCKS,
-    forwardChain, answersToFacts, TaperProblem, bestFirstSearch, run,
+    RULES, forwardChain, answersToFacts, TaperProblem, bestFirstSearch, run,
   };
 });
